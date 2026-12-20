@@ -164,7 +164,8 @@ test("parent can't be reached: son is alerted, dashboard says 'unable to verify'
   await son.getByRole("link", { name: /Important: we couldn't reach Kamla ji/ }).click();
   await expect(son.getByRole("heading", { name: "Repeated unanswered" })).toBeVisible();
   await expect(son.getByText(/our care team takes over/)).toBeVisible();
-  await expect(son.getByText(/Email: Not set up/)).toBeVisible();
+  // The email job runs in the background; the page refreshes every 10 s, so allow for one refresh.
+  await expect(son.getByText(/Email: Not set up/)).toBeVisible({ timeout: 15_000 });
   await son.getByLabel("Note (optional)").fill("Spoke to Maa, phone was on silent");
   await son.getByRole("button", { name: "I spoke to them, they're okay" }).click();
   await expect(son.getByTestId("incident-status")).toHaveText("Closed");
