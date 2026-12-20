@@ -6,3 +6,5 @@ spring:
 app:
   security:
     jwt-secret: test-only-secret-not-for-production-0123456789abcdef
+  jobs:
+    enabled: false   # tests drive the runner explicitly
