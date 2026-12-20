@@ -155,3 +155,32 @@ export const DOSE_STATUS: Record<string, { text: string; tone: "ok" | "warn" | "
   SKIPPED_PER_DOCTOR: { text: "Skipped, doctor's instruction (as reported)", tone: "warn" },
   UNABLE_TO_CONFIRM: { text: "Couldn't confirm", tone: "warn" },
 };
+
+export type Safety = { code: string; text: string; at: string | null };
+export type SeniorToday = {
+  seniorId: string; name: string; accountStatus: SeniorStatus; safety: Safety; checkinsCompleted: number; checkinsRemaining: number;
+  medicines: { confirmed: number; answered: number; due: number } | null; activeAlerts: number; lastInteractionAt: string | null;
+  nextCheckinAt: string | null; timeline: { at: string; kind: string; text: string }[];
+};
+/** Each safety state has its own look. Only CONFIRMED_SAFE (a person confirmed) uses the word "okay". */
+export const SAFETY_TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = {
+  CONFIRMED_SAFE: "ok", CHECKIN_COMPLETED: "ok", NOT_YET_CONTACTED: "neutral", NOT_ACTIVE: "neutral",
+  UNABLE_TO_VERIFY: "warn", HUMAN_ASSISTANCE_REQUESTED: "warn", EMERGENCY_IN_PROGRESS: "bad",
+};
+export const SAFETY_LABEL: Record<string, string> = {
+  CONFIRMED_SAFE: "Confirmed okay by a person", CHECKIN_COMPLETED: "Check-in completed", NOT_YET_CONTACTED: "Not yet contacted today",
+  NOT_ACTIVE: "Check-ins not running", UNABLE_TO_VERIFY: "Unable to verify", HUMAN_ASSISTANCE_REQUESTED: "Help requested",
+  EMERGENCY_IN_PROGRESS: "Possible emergency in progress",
+};
+export type IncidentSummary = {
+  id: string; reference: string; seniorId: string; seniorName: string; category: string; priority: string; status: string;
+  triggerSource: string; createdAt: string; escalateAt: string | null; escalatedAt: string | null; familyResponse: string | null;
+  familyResponseAt: string | null; assignedToName: string | null; resolvedAt: string | null; resolutionOutcome: string | null;
+};
+export type IncidentDetail = {
+  incident: IncidentSummary; detail: string | null; detailHidden: boolean; resolutionNote: string | null;
+  timeline: { at: string; actor: string; type: string; note: string | null }[];
+  deliveries: { recipientName: string; channel: string; status: string; lastError: string | null; sentAt: string | null; readAt: string | null }[];
+  city: string; phone: string;
+};
+export type InboxItem = { id: string; seniorId: string | null; incidentId: string | null; kind: string; title: string; body: string; createdAt: string; readAt: string | null };

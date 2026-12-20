@@ -6,6 +6,7 @@ import { api, SeniorSummary, label } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
 import { ErrorBox, LinkButton, Loading, StatusBadge } from "@/components/ui";
 import { AttentionList } from "@/components/attention";
+import { OpsIncidentList } from "@/components/incidents";
 
 function OpsHome() {
   const [seniors, setSeniors] = useState<SeniorSummary[] | null>(null);
@@ -30,6 +31,7 @@ function OpsHome() {
         <LinkButton href="/ops/simulator">Phone simulator (test mode)</LinkButton>
       </div>
       <p className="text-slate-600">Every profile you open is recorded in the audit log.</p>
+      <OpsIncidentList />
       <AttentionList />
       <ErrorBox error={error} />
       {!seniors && !error && <Loading />}

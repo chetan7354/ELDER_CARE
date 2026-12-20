@@ -17,10 +17,10 @@ Each test truncates all tables first, so tests are independent and order-free.
 ## Latest results
 | Date | Suite | Result |
 | --- | --- | --- |
-| 2026-12-20 | backend `mvn verify` (local, Postgres 16.x) | **54 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5, CallFlow 15, JobQueue 4, Medication 7) |
+| 2026-12-20 | backend `mvn verify` (local, Postgres 16.x) | **69 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5, CallFlow 15, JobQueue 4, Medication 7, Incident 9, FamilyDashboard 6) |
 | 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
 | 2026-12-20 | Web: `npm run lint`, `npm run build` | Pass |
-| 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **5 passed** |
+| 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **7 passed** |
 | — | Docker image build | **Not run** (no Docker daemon in the build environment). CI does not build the image yet. |
 
 ## What is covered (Phase 2)
@@ -66,12 +66,28 @@ Each test truncates all tables first, so tests are independent and order-free.
 | unreachableCheckinMarksDueMedicinesUnableToConfirm | no contact → "couldn't confirm" (SYSTEM) |
 | familyVerifiedDoseOverridesAiAndIsNotOverwrittenByIt | family entry wins; future dates rejected |
 
+## What is covered (Phase 4a)
+| Test | Scenario |
+| --- | --- |
+| unreachableAlertsFamilyThenEscalatesWhenNobodyResponds | #5, #7: family alerted (no health words), email "not configured", still with family at 19 min, care team at 21 min |
+| familyConfirmsSafeResolvesAndLaterEscalationIsANoOp | #6 |
+| familyAsksToCallAgainStartsAFollowUpCallAndPostponesEscalation | follow-up call placed, old deadline ignored |
+| possibleEmergencyGoesToCareTeamImmediatelyAndOnlyStaffCanClose | #11: critical, escalated at once, family "okay" doesn't close it, staff close needs a note |
+| repeatedTriggerAddsToTheSameIncidentAndEscalates | duplicate incident prevention; family alerted once |
+| concurrentTriggersCreateExactlyOneIncident | #13: four workers at once → one incident, three "triggered again" events |
+| familyCanAskForAVisitDirectly | family-requested welfare visit |
+| accessRules | stranger 404, family can't use care-team list, staff without HEALTH_DATA don't see details |
+| emailIsMarkedSentOnlyWhenTheProviderAcceptsIt | failure keeps it pending with the error and retries; SENT only after the provider accepts |
+| FamilyDashboard (6 tests) | not running / not yet contacted (never safe) / completed with time and medicine counts / unable to verify → confirmed by a person / emergency / no medicine data without health access |
+
 ## Browser end-to-end (frontend/e2e)
 1. Son registers → adds father → sees "Waiting for consent" and "No calls are being made yet" → creates an invitation link → sister registers from the link and accepts → sister can't see access notes or health notes → admin signs in and records the father's verbal consent → son sees "Check-ins allowed" with the explicit note that this is not a "checked on today" status.
 2. Signed-out visitor is redirected to sign in; a stranger opening a parent page gets "not found".
 3. Phone simulator: parent doesn't answer → "No answer yet, will try again" → skip the wait → attempt 2 → parent answers and talks in Hinglish → AI asks about sleep and medicine → check-in completed; the son sees the result and the medicine answer, and no "Safe" label anywhere.
 4. Phone simulator: parent says "main bathroom mein gir gaya" → flagged as a possible emergency mid-call → appears in the care team's Needs attention list → the son sees "Possible emergency, care team alerted".
 5. Son adds "Amlodipine 5mg" said as "BP ki goli" → simulator morning call → AI asks "apni BP ki goli le li?" → parent says she forgot → check-in "Completed, needs follow-up" → son sees "Not taken, said on the check-in call" → son records that he phoned and she took it → shows "Taken (confirmed), recorded by Vikas Gupta".
+6. Parent unreachable → care team sees "Waiting for family" → son's dashboard says "Unable to verify" → son opens the alert (sees the care-team deadline and that email is not set up) → "I spoke to them, they're okay" → dashboard says "Confirmed okay by a person".
+7. "bachao, seene mein dard hai" → son's dashboard shows "Possible emergency in progress" → care-team console shows it as critical → staff take it, add a note, and can only close it after writing what was confirmed.
 
 Note: registration is rate-limited to 10 per IP per hour. Re-running the whole browser suite many times against the same API instance will hit it; restart the API to reset (in-memory limiter).
 

@@ -21,7 +21,7 @@ async function familyWithConsentedParent(browser: Browser, tag: string, fullName
   await son.getByRole("link", { name: "Add a parent" }).click();
   await son.getByLabel("Full name", { exact: true }).fill(fullName);
   await son.getByLabel("What should we call them?", { exact: true }).fill("Kamla");
-  await son.getByLabel("Their mobile number", { exact: true }).fill(`+9197${run}${{ a: "1", b: "2", c: "3" }[tag]}`);
+  await son.getByLabel("Their mobile number", { exact: true }).fill(`+9197${run}${{ a: "1", b: "2", c: "3", d: "4", e: "5" }[tag]}`);
   await son.getByLabel("House / street", { exact: true }).fill("4 Civil Lines");
   await son.getByLabel("City", { exact: true }).fill("Lucknow");
   await son.getByLabel("State", { exact: true }).fill("Uttar Pradesh");
@@ -141,4 +141,64 @@ test("AI asks about each medicine by name; a missed dose is shown, and the son c
   await son.getByRole("button", { name: "Save", exact: true }).click();
   await expect(answers).toContainText("recorded by Vikas Gupta");
   await expect(answers).toContainText("Taken (confirmed)");
+});
+
+test("parent can't be reached: son is alerted, dashboard says 'unable to verify', son confirms, dashboard says confirmed by a person", async ({ browser }) => {
+  const name = `Kamla Devi ${letters}d`;
+  const { son, ops } = await familyWithConsentedParent(browser, "d", name);
+
+  await son.goto("/family");
+  const card = son.getByTestId("parent-card").filter({ hasText: "Kamla ji" });
+  await expect(card.getByTestId("safety-status")).toContainText("Not yet contacted today");
+
+  const call = await ring(ops, name, "MORNING");
+  await call.getByRole("button", { name: "Invalid number" }).click();
+  await expect(call).toHaveCount(0);
+
+  // Care team sees it, waiting for family first.
+  await ops.goto("/ops");
+  await expect(ops.getByTestId("incident-row").filter({ hasText: name })).toContainText("Waiting for family");
+
+  await son.goto("/family");
+  await expect(card.getByTestId("safety-status")).toContainText("Unable to verify");
+  await son.getByRole("link", { name: /Important: we couldn't reach Kamla ji/ }).click();
+  await expect(son.getByRole("heading", { name: "Repeated unanswered" })).toBeVisible();
+  await expect(son.getByText(/our care team takes over/)).toBeVisible();
+  await expect(son.getByText(/Email: Not set up/)).toBeVisible();
+  await son.getByLabel("Note (optional)").fill("Spoke to Maa, phone was on silent");
+  await son.getByRole("button", { name: "I spoke to them, they're okay" }).click();
+  await expect(son.getByTestId("incident-status")).toHaveText("Closed");
+
+  await son.goto("/family");
+  await expect(card.getByTestId("safety-status")).toContainText("Confirmed okay by a person");
+});
+
+test("possible emergency: care team console shows it as critical, staff close it with an outcome", async ({ browser }) => {
+  const name = `Kamla Devi ${letters}e`;
+  const { son, ops } = await familyWithConsentedParent(browser, "e", name);
+  const call = await ring(ops, name, "EVENING");
+  await call.getByRole("button", { name: "Answer the call" }).click();
+  await say(call, "bachao, seene mein dard hai", /112/);
+
+  await son.goto("/family");
+  await expect(son.getByTestId("parent-card").filter({ hasText: "Kamla ji" }).getByTestId("safety-status"))
+    .toContainText("Possible emergency in progress");
+
+  await ops.goto("/ops");
+  const row = ops.getByTestId("incident-row").filter({ hasText: name });
+  await expect(row).toContainText("Critical");
+  await expect(row).toContainText("Care team handling");
+  await row.click();
+  await expect(ops.getByText(/call 112 now/)).toBeVisible();
+  await ops.getByRole("button", { name: "I'll handle this" }).click();
+  await expect(ops.getByText("Assigned to you.")).toBeVisible();
+  await ops.getByLabel("Add a note to the timeline").fill("Called her, son is going over");
+  await ops.getByRole("button", { name: "Add note" }).click();
+  await expect(ops.getByText("Note added.")).toBeVisible();
+  await ops.getByLabel("Outcome").selectOption("HELP_ARRANGED");
+  await expect(ops.getByRole("button", { name: "Close with this outcome" })).toBeDisabled();
+  await ops.getByLabel("What was confirmed, and how?").fill("Spoke to her and her son; son took her to the clinic");
+  await ops.getByRole("button", { name: "Close with this outcome" }).click();
+  await expect(ops.getByTestId("incident-status")).toHaveText("Closed");
+  await expect(ops.getByRole("list", { name: "Incident timeline" })).toContainText("Called her, son is going over");
 });
