@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: ${TEST_DATABASE_URL:jdbc:postgresql://localhost:5432/eldercare_test}
+    username: ${TEST_DATABASE_USERNAME:eldercare}
+    password: ${TEST_DATABASE_PASSWORD:eldercare}
+app:
+  security:
+    jwt-secret: test-only-secret-not-for-production-0123456789abcdef

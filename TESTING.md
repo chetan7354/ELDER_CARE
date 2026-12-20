@@ -1,0 +1,49 @@
+# Testing
+
+## How to run
+Backend integration tests run against a **real PostgreSQL 16** (no in-memory DB, so constraints,
+partial unique indexes and Flyway migrations are exercised exactly as in production).
+
+```bash
+createdb eldercare_test && psql -c "create role eldercare login password 'eldercare'" \
+  && psql -c "alter database eldercare_test owner to eldercare"
+cd backend && mvn verify
+```
+Override the DB with `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD`.
+CI (`.github/workflows/ci.yml`) starts a Postgres service container and runs `mvn verify`.
+
+Each test truncates all tables first, so tests are independent and order-free.
+
+## Latest results
+| Date | Suite | Result |
+| --- | --- | --- |
+| 2026-12-20 | backend `mvn test` (local, Postgres 16.x) | **28 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5) |
+| 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
+| — | Docker image build | **Not run** (no Docker daemon in the build environment). CI does not build the image yet. |
+
+## What is covered (Phase 2)
+| Area | Tests |
+| --- | --- |
+| Registration | success + audit; duplicate email (case-insensitive); weak password; unknown JSON field (`role`) rejected; self-registration can't become staff |
+| Login | generic error for wrong password and unknown account; lockout after 5 failures (correct password refused while locked); per-identifier rate limit |
+| Sessions | refresh rotation; replay of rotated token revokes the whole chain; logout revokes; forged/missing token 401; suspended user cut off immediately despite a valid access token |
+| Tenant isolation (IDOR) | unrelated family user gets 404 on view, update, family list, health, consents, invitations; list excludes; unknown id looks identical |
+| Seniors | PENDING_CONSENT on creation, creator is primary; duplicate senior phone; field-level validation errors; optimistic locking (`STALE_UPDATE`) |
+| Family | invitation grants exactly the chosen permissions; limited member can't edit profile/health/invite and can't see access notes; token single-use; link holder with different email is refused (and audited); revoked invitation refused; primary can't be removed; member can leave |
+| Health data | permission-gated; staff need `HEALTH_DATA`; staff reads audited; health text never written to audit log |
+| Contacts | trusted local contact requires recorded agreement |
+| Consent | family can't record consent; SCHEDULED_CALLS GRANTED → ACTIVE, WITHDRAWN → PAUSED, with history and audit; other purposes don't activate calls; guardian must be named; evidence required; audit log admin-only |
+
+## The brief's 18 safety scenarios — where they will be tested
+| # | Scenario | Phase |
+| --- | --- | --- |
+| 1–5 | answers / no answer / switched off / network unavailable / all retries fail | 3 |
+| 6–7 | family acknowledges / doesn't | 4 |
+| 8–10 | responder accepts / rejects / wrong address | 5 |
+| 11 | emergency explicitly reported | 4 |
+| 12 | duplicate webhook | 3 |
+| 13 | two workers process the same incident | 4 |
+| 14 | medicine not confirmed | 3 |
+| 15 | user withdraws calling consent | 2 (consent → PAUSED, **done**) and 3 (no calls scheduled for PAUSED) |
+| 16–17 | AI / telecom provider unavailable | 3 |
+| 18 | database connection fails | 4 (job runner resumes; no lost escalations) |

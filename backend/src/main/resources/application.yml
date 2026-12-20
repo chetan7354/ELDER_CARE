@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: carecircle-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/eldercare}
+    username: ${DATABASE_USERNAME:eldercare}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  security:
+    jwt-secret: ${APP_SECURITY_JWT_SECRET:}
+    jwt-issuer: ${APP_SECURITY_JWT_ISSUER:carecircle-api}
+    access-token-minutes: ${APP_SECURITY_ACCESS_TOKEN_MINUTES:15}
+    refresh-token-days: ${APP_SECURITY_REFRESH_TOKEN_DAYS:30}
+    max-failed-logins: ${APP_SECURITY_MAX_FAILED_LOGINS:5}
+    lockout-minutes: ${APP_SECURITY_LOCKOUT_MINUTES:15}
+    invitation-days: ${APP_SECURITY_INVITATION_DAYS:7}
+    cors-allowed-origins: ${APP_SECURITY_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  bootstrap-admin:
+    email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
