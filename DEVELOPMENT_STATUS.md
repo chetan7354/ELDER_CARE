@@ -8,7 +8,7 @@ Last updated: 2026-12-20
 | 1 — Design (PRD, architecture, schema, journeys, threat model, plan) | **Done** (awaiting founder review) |
 | 2 — Identity & care core | **Done** (API + web, unit/integration + browser end-to-end tests) |
 | 3 — Calling & medication | **In progress**: 3a (check-ins, retries, simulator) and 3b (medicines) done. Remaining: real telephony/STT/TTS/LLM adapters (need credentials; free trial paths first). |
-| 4 — Escalation, notifications, family dashboard, incidents | Not started |
+| 4 — Escalation, notifications, family dashboard, incidents | **In progress**: 4a done (incidents, escalation ladder, in-app + optional email alerts, family dashboard, care-team console). Next: SMS/WhatsApp/push channels, automated family call, configurable rules per senior. |
 | 5 — Responders & marketplace | Not started |
 | 6 — Admin dashboard, subscriptions, payments | Not started |
 | 7 — Hardening & launch readiness | Not started |
@@ -46,6 +46,16 @@ Last updated: 2026-12-20
   - Family can record a dose they verified themselves; the AI never overwrites it.
   - Web: Medicines section on the family and ops parent pages with the last 7 days of answers.
 
+- **Phase 4a: incidents, family alerts, dashboard**
+  - Incidents with a reference (INC-000123), category, priority, trigger source, assignee, family response, full timeline and resolution. At most one unresolved incident per senior per category (database-enforced): repeats and concurrent workers join it.
+  - Possible emergency on a call → critical incident, straight to the care team, family alerted with "call 112 if it's a medical emergency".
+  - All retries failed → welfare incident, family alerted first; if nobody responds in 20 minutes (configurable) the care team takes over. A second failure while open escalates at once.
+  - Help or a human requested on a call → incident.
+  - Family responses: "I spoke to them, they're okay" (closes non-critical alerts; critical ones stay with the care team), "call again" (starts a follow-up call and postpones escalation), "send someone" and "it's an emergency" (both go to the care team at once). Family can also ask for a check without an alert.
+  - Care-team console: open incidents by priority, "I'll handle this", notes, close only with an outcome and a note.
+  - Notifications: in-app inbox; optional email over any SMTP account (a free Gmail app password works), sent by a retried job; marked "not set up" when no account is configured and "sent" only when the provider accepted it. Alert text has no health details. Delivery status per person is shown on the incident.
+  - Family dashboard: per parent, a status built only from evidence: confirmed okay by a person / check-in completed / not yet contacted today / unable to verify / help requested / possible emergency / check-ins not running. Plus today's counts and timeline.
+
 ## Deferred from Phase 2 (blocked or later)
 - Phone OTP login (blocked on DLT-registered SMS provider).
 - Email delivery of invitations (blocked on email provider; inviter shares link for now).
@@ -62,17 +72,19 @@ Last updated: 2026-12-20
 - Transcript expiry date is stored but no purge job deletes expired transcripts yet.
 - Scripted dialogue understands a fixed set of Hindi/Hinglish/English phrases; free-form answers it doesn't recognise are recorded as "unable to confirm" / unanswered, not guessed.
 - Medicine dose dates use India time (Asia/Kolkata) for history and family entries.
+- Email alerts are tested with a fake provider (sent / failed-then-retried / not configured); not yet tried against a real SMTP server.
+- Responder dispatch for "send someone" is manual by the care team until Phase 5.
 - Staff list of seniors is capped at the 200 most recent (no search/pagination yet).
 
 ## Integration requirements (nothing configured yet)
 See [docs/IMPLEMENTATION_PLAN.md §3](docs/IMPLEMENTATION_PLAN.md). Most urgent to start now because approvals take weeks: **Exotel business KYC + ExoPhone**, **DLT registration**, **Meta Business verification for WhatsApp**.
 
 ## Test results
-54/54 backend integration tests and 5/5 browser end-to-end tests passing on 2026-12-20. Details in [TESTING.md](TESTING.md).
+69/69 backend integration tests and 7/7 browser end-to-end tests passing on 2026-12-20. Details in [TESTING.md](TESTING.md).
 
 ## Next implementation tasks
 1. Medicine reminders as push/SMS between calls (needs a notification channel, Phase 4) and day-of-week schedules for medicines (daily only today).
 2. Optional free real-world paths: Twilio trial calls to your own verified number, Telegram bot alerts, FCM push, free email tier, free-tier LLM for more natural conversation (behind the same safety rules).
 3. Max call duration timeout and transcript purge job.
 4. Founder review of PRD decisions A1–A11.
-5. Phase 4: family notification ladder, incidents, family dashboard.
+5. Phase 4b: SMS / WhatsApp / push channels and automated family call (need provider accounts; free: Telegram bot, FCM), per-senior escalation rules. Then Phase 5 responders.

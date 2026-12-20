@@ -87,6 +87,21 @@ Purposes: `SCHEDULED_CALLS, CALL_RECORDING, HEALTH_DATA, FAMILY_SHARING, RESPOND
 | GET | `/seniors/{id}/medications/history?days=7` | Per-dose answers (max 90 days): `status` TAKEN_CONFIRMED / NOT_TAKEN / UNSURE / SKIPPED_PER_DOCTOR / UNABLE_TO_CONFIRM, `source` AI_CALL / FAMILY / STAFF / SYSTEM |
 | POST | `/seniors/{id}/medications/{medId}/doses` | `{doseDate, slot, status, note?}`: record what a person verified; replaces the AI answer for that dose; future dates → 400 `FUTURE_DOSE` |
 
+## Incidents and alerts
+| Method | Path | Who | Notes |
+| --- | --- | --- | --- |
+| GET | `/family/dashboard` | FAMILY | Per parent: `safety {code, text, at}` (CONFIRMED_SAFE, CHECKIN_COMPLETED, NOT_YET_CONTACTED, UNABLE_TO_VERIFY, HUMAN_ASSISTANCE_REQUESTED, EMERGENCY_IN_PROGRESS, NOT_ACTIVE), counts, `medicines` (null without health access), next check-in, today's timeline |
+| GET | `/me/notifications?limit=30` | any | In-app inbox |
+| POST | `/me/notifications/{id}/read` | recipient | 204 |
+| GET | `/seniors/{id}/incidents?days=30` | members, staff | Open + recently closed |
+| POST | `/seniors/{id}/incidents/visit-request` | FAMILY | `{note}` → HIGH incident, care team alerted |
+| GET | `/incidents/{id}` | members, staff | Summary, `detail` (health access only, else `detailHidden`), timeline, per-person delivery status |
+| POST | `/incidents/{id}/family-response` | FAMILY | `{action: CONTACTED_SAFE / REQUEST_CALL_AGAIN / REQUEST_VISIT / ESCALATE_EMERGENCY, note?}`. CONTACTED_SAFE closes non-critical incidents only. |
+| GET | `/ops/incidents` | staff | Unresolved, most urgent first |
+| POST | `/incidents/{id}/assign` | staff | Assign to me (also escalates if still with the family) |
+| POST | `/incidents/{id}/notes` | staff | `{note}` |
+| POST | `/incidents/{id}/resolve` | staff | `{outcome: SAFE_CONFIRMED_BY_STAFF / HELP_ARRANGED / EMERGENCY_SERVICES_INVOLVED / FALSE_ALARM / OTHER, note}` (note required) |
+
 ## Check-ins and schedules
 | Method | Path | Who | Notes |
 | --- | --- | --- | --- |

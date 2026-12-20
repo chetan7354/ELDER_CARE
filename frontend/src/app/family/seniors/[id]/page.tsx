@@ -8,6 +8,7 @@ import { RequireAuth } from "@/components/require-auth";
 import { Card, ErrorBox, Loading, StatusBadge } from "@/components/ui";
 import { CheckinHistory, ScheduleSection } from "@/components/checkins";
 import { MedicationsSection } from "@/components/medications";
+import { SeniorAlertsSection } from "@/components/incidents";
 import { ConsentSection, ContactsSection, FamilySection, HealthSection, statusExplanation } from "@/components/senior-sections";
 
 function SeniorPage() {
@@ -33,6 +34,7 @@ function SeniorPage() {
         <p className="mt-4 rounded-lg bg-slate-50 p-3 text-slate-800">{statusExplanation(s)}</p>
         {s.accessNotes && <p className="mt-3 text-slate-700"><span className="font-medium">Access notes:</span> {s.accessNotes}</p>}
       </Card>
+      <SeniorAlertsSection seniorId={s.id} />
       {s.status !== "PENDING_CONSENT" && <CheckinHistory seniorId={s.id} />}
       {s.myAccess.canViewHealth && <MedicationsSection senior={s} />}
       <ScheduleSection senior={s} />

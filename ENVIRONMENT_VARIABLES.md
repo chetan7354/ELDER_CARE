@@ -31,6 +31,12 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | `APP_CALLS_TRANSCRIPT_RETENTION_DAYS` | no | `90` | Expiry stamped on transcripts (purge job pending) |
 | `APP_CALLS_MATERIALIZE_HOURS_AHEAD` | no | `36` | How far ahead check-ins are planned |
 
+| `APP_INCIDENTS_FAMILY_RESPONSE_MINUTES` | no | `20` | Time the family has to respond to a welfare alert before the care team takes over |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | no | empty / `587` | Optional email alerts. Free option: Gmail with an app password (`smtp.gmail.com`, 587). Empty host → emails are recorded as "not configured", never sent. |
+| `SMTP_AUTH` / `SMTP_STARTTLS` | no | `true` / `true` | |
+| `APP_NOTIFICATIONS_EMAIL_FROM` | with SMTP | empty | Sender address; required for email to count as configured |
+| `APP_NOTIFICATIONS_WEB_BASE_URL` | no | `http://localhost:3000` | Reserved for links in emails |
+
 ## Web (built)
 | Variable | Required | Default | Notes |
 | --- | --- | --- | --- |
