@@ -21,7 +21,7 @@ async function familyWithConsentedParent(browser: Browser, tag: string, fullName
   await son.getByRole("link", { name: "Add a parent" }).click();
   await son.getByLabel("Full name", { exact: true }).fill(fullName);
   await son.getByLabel("What should we call them?", { exact: true }).fill("Kamla");
-  await son.getByLabel("Their mobile number", { exact: true }).fill(`+9197${run}${tag === "a" ? "1" : "2"}`);
+  await son.getByLabel("Their mobile number", { exact: true }).fill(`+9197${run}${{ a: "1", b: "2", c: "3" }[tag]}`);
   await son.getByLabel("House / street", { exact: true }).fill("4 Civil Lines");
   await son.getByLabel("City", { exact: true }).fill("Lucknow");
   await son.getByLabel("State", { exact: true }).fill("Uttar Pradesh");
@@ -106,4 +106,39 @@ test("parent reports a fall: flagged as a possible emergency and raised for the 
 
   await son.goto(seniorUrl);
   await expect(son.getByText("Possible emergency, care team alerted").first()).toBeVisible();
+});
+
+test("AI asks about each medicine by name; a missed dose is shown, and the son can record what he verified", async ({ browser }) => {
+  const name = `Kamla Devi ${letters}c`;
+  const { son, ops, seniorUrl } = await familyWithConsentedParent(browser, "c", name);
+
+  await son.goto(seniorUrl);
+  await son.getByRole("button", { name: "Add a medicine" }).click();
+  await son.getByLabel("Medicine name (as on the prescription)").fill("Amlodipine 5mg");
+  await son.getByLabel("How should we say it on the call?").fill("BP ki goli");
+  await son.getByLabel("Dose (copy from the prescription)").fill("1 tablet after breakfast");
+  await son.getByRole("button", { name: "Save medicine" }).click();
+  await expect(son.getByTestId("medication").filter({ hasText: "Amlodipine 5mg" })).toContainText("Dose as entered: 1 tablet after breakfast");
+
+  const call = await ring(ops, name, "MORNING");
+  await call.getByRole("button", { name: "Answer the call" }).click();
+  await expect(call.getByText(/good morning/)).toBeVisible();
+  await say(call, "theek hoon", /neend theek aayi/);
+  await say(call, "haan", /apni BP ki goli le li/);
+  await say(call, "nahi, bhool gayi", /zaroorat hai/);
+  await say(call, "nahi", /Accha laga/);
+  await expect(ops.getByText("Completed, needs follow-up").first()).toBeVisible();
+
+  await son.goto(seniorUrl);
+  const answers = son.getByRole("list", { name: "Medicine answers" });
+  await expect(answers).toContainText("Amlodipine 5mg");
+  await expect(answers).toContainText("said on the check-in call");
+  await expect(answers).toContainText("Not taken");
+
+  await son.getByText("Record something you checked yourself").click();
+  await son.getByLabel("What you found out").selectOption("TAKEN_CONFIRMED");
+  await son.getByLabel("Note (optional)").fill("Phoned Maa, she took it at 11");
+  await son.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(answers).toContainText("recorded by Vikas Gupta");
+  await expect(answers).toContainText("Taken (confirmed)");
 });

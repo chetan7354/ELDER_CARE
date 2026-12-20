@@ -64,6 +64,7 @@ paid APIs are used, and every simulated result is labelled as such.
 4. Open **Phone simulator (test mode)**, pick the parent and press **Ring the phone**. You play the parent:
    - choose *Answer*, *Don't answer*, *Busy*, *Phone switched off* and so on;
    - after answering, type replies (e.g. `theek hoon`, `haan dawai le li`) or press **🎤 Speak** to talk (Chrome/Edge; Hindi recognition works best in Chrome). Tick *Speak AI replies aloud* to hear the AI;
+   - add a medicine on the parent's page first (e.g. said as "BP ki goli") and the AI will ask about it by name;
    - try `main gir gaya` to see a possible emergency flagged instantly;
    - after a missed call, press **Skip the wait: retry now** instead of waiting 10 minutes;
    - **Simulate a provider outage** to see that nothing is reported as a success when calls can't be placed.

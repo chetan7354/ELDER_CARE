@@ -17,10 +17,10 @@ Each test truncates all tables first, so tests are independent and order-free.
 ## Latest results
 | Date | Suite | Result |
 | --- | --- | --- |
-| 2026-12-20 | backend `mvn verify` (local, Postgres 16.x) | **47 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5, CallFlow 15, JobQueue 4) |
+| 2026-12-20 | backend `mvn verify` (local, Postgres 16.x) | **54 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5, CallFlow 15, JobQueue 4, Medication 7) |
 | 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
 | 2026-12-20 | Web: `npm run lint`, `npm run build` | Pass |
-| 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **4 passed** |
+| 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **5 passed** |
 | — | Docker image build | **Not run** (no Docker daemon in the build environment). CI does not build the image yet. |
 
 ## What is covered (Phase 2)
@@ -55,11 +55,23 @@ Each test truncates all tables first, so tests are independent and order-free.
 | simulatorIsStaffOnly | mock tools not reachable by families |
 | JobQueue: concurrentWorkersNeverClaimTheSameJob (+3) | #13 for jobs; retries, backoff, dead state |
 
+## What is covered (Phase 3b, MedicationIntegrationTest)
+| Test | What it proves |
+| --- | --- |
+| primaryFamilyMemberManagesMedicinesWithVersionCheck | add / edit / stop; stale edit rejected; medicine names never in the audit log |
+| validationAndAccessRules | bad slot and dates rejected; stranger 404; health viewer can read but not edit; no health access → 403; staff need HEALTH_DATA |
+| aiAsksAboutEachDueMedicineByNameAndRecordsEachAnswer | AI uses the spoken name, asks only medicines due in that slot, one record per medicine (taken / not taken), check-in needs follow-up naming the missed medicine |
+| unclearOrUnaskedMedicineIsNeverAssumedTaken | #14: call ends before the question → "couldn't confirm" |
+| doctorStoppedItIsRecordedAsReportedAndFlaggedForVerification | recorded as reported, AI doesn't comment on stopping, flagged |
+| unreachableCheckinMarksDueMedicinesUnableToConfirm | no contact → "couldn't confirm" (SYSTEM) |
+| familyVerifiedDoseOverridesAiAndIsNotOverwrittenByIt | family entry wins; future dates rejected |
+
 ## Browser end-to-end (frontend/e2e)
 1. Son registers → adds father → sees "Waiting for consent" and "No calls are being made yet" → creates an invitation link → sister registers from the link and accepts → sister can't see access notes or health notes → admin signs in and records the father's verbal consent → son sees "Check-ins allowed" with the explicit note that this is not a "checked on today" status.
 2. Signed-out visitor is redirected to sign in; a stranger opening a parent page gets "not found".
 3. Phone simulator: parent doesn't answer → "No answer yet, will try again" → skip the wait → attempt 2 → parent answers and talks in Hinglish → AI asks about sleep and medicine → check-in completed; the son sees the result and the medicine answer, and no "Safe" label anywhere.
 4. Phone simulator: parent says "main bathroom mein gir gaya" → flagged as a possible emergency mid-call → appears in the care team's Needs attention list → the son sees "Possible emergency, care team alerted".
+5. Son adds "Amlodipine 5mg" said as "BP ki goli" → simulator morning call → AI asks "apni BP ki goli le li?" → parent says she forgot → check-in "Completed, needs follow-up" → son sees "Not taken, said on the check-in call" → son records that he phoned and she took it → shows "Taken (confirmed), recorded by Vikas Gupta".
 
 Note: registration is rate-limited to 10 per IP per hour. Re-running the whole browser suite many times against the same API instance will hit it; restart the API to reset (in-memory limiter).
 
@@ -74,7 +86,7 @@ Run: start API (with `APP_BOOTSTRAP_ADMIN_*`) and web, then `E2E_ADMIN_EMAIL=…
 | 11 | emergency explicitly reported | 4 |
 | 12 | duplicate webhook | 3 (**done**) |
 | 13 | two workers process the same incident | 4 |
-| 14 | medicine not confirmed | 3 (**done** for check-in answers; per-medicine tracking in 3b) |
+| 14 | medicine not confirmed | 3 (**done**, per medicine) |
 | 15 | user withdraws calling consent | 2 and 3 (**done**) |
 | 16–17 | AI / telecom provider unavailable | 17 **done**; 16 when an LLM is added (scripted engine has no external dependency) |
 | 18 | database connection fails | 4 (job runner resumes; no lost escalations) |
