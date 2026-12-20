@@ -32,7 +32,16 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@org.springframework.context.annotation.Import(IntegrationTestBase.TestClock.class)
 public abstract class IntegrationTestBase {
+    @org.springframework.boot.test.context.TestConfiguration
+    static class TestClock {
+        @org.springframework.context.annotation.Bean
+        @org.springframework.context.annotation.Primary
+        MutableClock mutableClock() { return new MutableClock(); }
+    }
+
+    @Autowired protected MutableClock clock;
     protected static final String PASSWORD = "Correct-Horse-42";
 
     @Autowired protected MockMvc mvc;
@@ -47,10 +56,12 @@ public abstract class IntegrationTestBase {
     @BeforeEach
     void cleanDatabase() {
         jdbc.execute("""
-                truncate audit_logs, consent_records, health_profiles, emergency_contacts, family_invitations,
+                truncate jobs, provider_webhook_events, call_sessions, call_attempts, wellness_checkins, call_schedules,
+                         audit_logs, consent_records, health_profiles, emergency_contacts, family_invitations,
                          family_relationships, elderly_profiles, refresh_tokens, users restart identity cascade
                 """);
         rateLimiter.reset();
+        clock.set(java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
     }
 
     protected record Session(UUID userId, String accessToken, String refreshToken, String email) {}

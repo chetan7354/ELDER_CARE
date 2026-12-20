@@ -22,6 +22,15 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | `PORT` | no | `8080` | |
 | `FORWARD_HEADERS_STRATEGY` | no | `none` | Set `native` only behind a trusted load balancer so client IPs (rate limiting, audit) are correct |
 
+| `APP_PROVIDERS_TELEPHONY` | no | `simulator` | Only `simulator` exists today (free test mode, no real calls). Refused when `SPRING_PROFILES_ACTIVE=prod`. |
+| `APP_JOBS_ENABLED` | no | `true` | Background job runner on/off (off in tests) |
+| `APP_JOBS_POLL_MILLIS` / `APP_JOBS_BATCH_SIZE` / `APP_JOBS_LEASE_SECONDS` | no | `1000` / `10` / `120` | |
+| `APP_JOBS_WORKER_ID` | no | host name | |
+| `APP_CALLS_ATTEMPT_OFFSETS_MINUTES` | no | `0,10,25,45` | Minutes after the scheduled time for each attempt; the count is the max attempts |
+| `APP_CALLS_ANSWER_TIMEOUT_SECONDS` | no | `180` | No provider status by then → attempt counted as failed |
+| `APP_CALLS_TRANSCRIPT_RETENTION_DAYS` | no | `90` | Expiry stamped on transcripts (purge job pending) |
+| `APP_CALLS_MATERIALIZE_HOURS_AHEAD` | no | `36` | How far ahead check-ins are planned |
+
 ## Web (built)
 | Variable | Required | Default | Notes |
 | --- | --- | --- | --- |

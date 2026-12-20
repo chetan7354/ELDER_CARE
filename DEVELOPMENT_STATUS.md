@@ -7,7 +7,7 @@ Last updated: 2026-12-20
 | --- | --- |
 | 1 — Design (PRD, architecture, schema, journeys, threat model, plan) | **Done** (awaiting founder review) |
 | 2 — Identity & care core | **Done** (API + web, unit/integration + browser end-to-end tests) |
-| 3 — Calling & medication | Not started |
+| 3 — Calling & medication | **In progress**: 3a done (check-in scheduling, retries, simulated phone line, scripted AI, safety rules, simulator UI). Next: medication module, then real providers. |
 | 4 — Escalation, notifications, family dashboard, incidents | Not started |
 | 5 — Responders & marketplace | Not started |
 | 6 — Admin dashboard, subscriptions, payments | Not started |
@@ -25,6 +25,18 @@ Last updated: 2026-12-20
 
 - **Web app** (Next.js 16): register/sign in, family home, add a parent, parent page (status explained honestly, consent state, family circle with invitations, neighbours & emergency contacts, health notes when permitted), accept invitation, care-operations list and consent recording. Tokens are kept server-side in httpOnly cookies (BFF).
 
+- **Phase 3a: check-ins in free test mode**
+  - Durable Postgres job queue (SKIP LOCKED claims, leases, backoff, dead state); the scheduler polls every second.
+  - Default schedule (9:00, 14:00, 20:00 IST) created when calling consent is granted; family managers can edit it. Check-ins are planned 36 h ahead.
+  - Retry ladder: 0/10/25/45 minutes. Handles no answer, busy, rejected, switched off, network failure, voicemail, invalid number (never retried), answered but silent, and a missing provider status (counted as failure, never success). Consent is re-checked right before each dial.
+  - After the last failed attempt the check-in becomes "Could not reach" and goes to the care team's **Needs attention** list. (Family notifications arrive in Phase 4.)
+  - Scripted Hindi / Hinglish / English check-in conversation (`scripted-v1`, free, no LLM): feeling, sleep / lunch / day, medicines, help needed. Medicine answers are recorded as taken / not taken / unsure / unable to confirm; never assumed.
+  - Deterministic safety rules run on every utterance before anything else: fall, chest pain, breathing trouble, "bachao", bleeding and similar → **possible emergency** flagged immediately, mid-call. Concern words (dizzy, fever, lonely…) → follow-up. The AI never diagnoses or gives medicine advice.
+  - Parent can ask to stop calls or to talk to a human; both are flagged for the team.
+  - Transcripts are stored only with recording consent; summaries are shown to family members with health access only.
+  - **Phone simulator** (`/ops/simulator`, staff only, clearly labelled SIMULATION): you play the parent — answer, ignore, busy, switched off, etc.; talk by typing or by voice (browser speech recognition and speech output, free); skip retry waits; simulate a telephony outage. The simulator refuses to start when the `prod` profile is active.
+  - Web: check-in history and schedule on the family and ops senior pages; Needs attention list on the ops home.
+
 ## Deferred from Phase 2 (blocked or later)
 - Phone OTP login (blocked on DLT-registered SMS provider).
 - Email delivery of invitations (blocked on email provider; inviter shares link for now).
@@ -37,15 +49,20 @@ Last updated: 2026-12-20
 - Primary-role transfer has no endpoint (support-only for now).
 - Docker image build not verified in this environment; CI does not build it yet.
 - Next.js keeps recently visited pages mounted but hidden (React Activity); harmless for users, but tests must target visible elements.
+- An answered call that never gets a "completed" status stays open (no maximum call duration yet). Add a max-duration timeout before real telephony.
+- Transcript expiry date is stored but no purge job deletes expired transcripts yet.
+- Scripted dialogue understands a fixed set of Hindi/Hinglish/English phrases; free-form answers it doesn't recognise are recorded as "unable to confirm" / unanswered, not guessed.
 - Staff list of seniors is capped at the 200 most recent (no search/pagination yet).
 
 ## Integration requirements (nothing configured yet)
 See [docs/IMPLEMENTATION_PLAN.md §3](docs/IMPLEMENTATION_PLAN.md). Most urgent to start now because approvals take weeks: **Exotel business KYC + ExoPhone**, **DLT registration**, **Meta Business verification for WhatsApp**.
 
 ## Test results
-28/28 backend integration tests and 2/2 browser end-to-end tests passing on 2026-12-20. Details in [TESTING.md](TESTING.md).
+47/47 backend integration tests and 4/4 browser end-to-end tests passing on 2026-12-20. Details in [TESTING.md](TESTING.md).
 
 ## Next implementation tasks
-1. **Free test mode** (user has no vendor budget yet): phone simulator where you play the parent, labelled mock telephony/notifications/AI, browser speech for voice. Then optional free tiers (Twilio trial to verified numbers, Telegram bot alerts, FCM, free email tier, free LLM tier).
-2. Founder review of PRD decisions A1–A11 (especially narrowed promise, escalation timings, Basic plan scope).
-3. Phase 3 kickoff: durable job runner + check-in materialisation + `TelephonyProvider` interface with a labelled mock, then Exotel sandbox.
+1. Medication module (Phase 3b): medicines and schedules entered by an authorised family member, asked about by name in check-ins, missed-medicine flags.
+2. Optional free real-world paths: Twilio trial calls to your own verified number, Telegram bot alerts, FCM push, free email tier, free-tier LLM for more natural conversation (behind the same safety rules).
+3. Max call duration timeout and transcript purge job.
+4. Founder review of PRD decisions A1–A11.
+5. Phase 4: family notification ladder, incidents, family dashboard.

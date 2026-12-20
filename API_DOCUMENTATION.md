@@ -77,5 +77,28 @@ Purposes: `SCHEDULED_CALLS, CALL_RECORDING, HEALTH_DATA, FAMILY_SHARING, RESPOND
 | PUT | `/admin/users/{id}/permissions` | ADMIN. Staff only. |
 | GET | `/admin/audit-logs?seniorId=&limit=` | ADMIN |
 
+## Check-ins and schedules
+| Method | Path | Who | Notes |
+| --- | --- | --- | --- |
+| GET | `/seniors/{id}/call-schedules` | members, staff | Morning/afternoon/evening slots (IST) |
+| PUT | `/seniors/{id}/call-schedules` | primary/manager, staff | Array of `{slot, localTime "HH:mm", daysOfWeek [1-7], enabled}`. Re-plans future check-ins. |
+| GET | `/seniors/{id}/checkins?days=3` | members, staff | Check-ins with state, attempts and outcomes. `summary`, `wellbeing`, `medicines`, `concerns` only for members with health access or staff with `HEALTH_DATA`; otherwise `summaryHidden: true`. |
+| GET | `/ops/attention` | OPS_AGENT/ADMIN | Unresolved check-ins needing a human (unreachable, possible emergency, completed with concern) |
+| POST | `/ops/attention/{checkinId}/resolve` | OPS_AGENT/ADMIN | `{note}`; audited |
+
+States: `SCHEDULED, CALLING, IN_CONVERSATION, RETRY_WAIT, COMPLETED, COMPLETED_WITH_CONCERN, EMERGENCY_FLAGGED, UNREACHABLE, SKIPPED_NO_CONSENT, SKIPPED_PAUSED`. None of them means "safe".
+
+## Phone simulator (test mode only — `APP_PROVIDERS_TELEPHONY=simulator`; staff only; 404 when another provider is configured)
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/simulator/status` | `{mode: "SIMULATOR", telephonyOutage, note}` |
+| GET | `/simulator/calls` | Calls currently ringing or connected |
+| POST | `/simulator/calls/{callId}/events` | `{event, eventId?}` — `ANSWERED, NO_ANSWER, BUSY, REJECTED, SWITCHED_OFF, NETWORK_FAILURE, INVALID_NUMBER, VOICEMAIL, COMPLETED`. Goes through the same idempotent path as a real provider webhook; a repeated `eventId` is ignored. |
+| POST | `/simulator/calls/{callId}/conversation` | Starts the AI conversation on an answered call; returns `{aiText, ended, emergency, matchedPhrases}` |
+| POST | `/simulator/calls/{callId}/say` | `{text}` — what the parent says; returns the AI's next turn |
+| POST | `/simulator/checkins` | `{seniorId, slot}` — start a check-in now |
+| POST | `/simulator/checkins/{checkinId}/fast-forward` | Run this check-in's waiting retry/timeout jobs now |
+| PUT | `/simulator/outage` | `{down: true/false}` — simulate the telephony provider being down |
+
 ## Health
 `GET /actuator/health` (public) — liveness/readiness groups at `/actuator/health/liveness` and `/readiness`.

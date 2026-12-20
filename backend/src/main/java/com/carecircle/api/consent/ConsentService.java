@@ -32,9 +32,11 @@ public class ConsentService {
     private final AccessPolicy access;
     private final AuditService audit;
     private final Clock clock;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public ConsentService(ConsentRecordRepository records, ElderlyProfileRepository seniors, AccessPolicy access,
-                          AuditService audit, Clock clock) {
+                          AuditService audit, Clock clock, org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.records = records;
         this.seniors = seniors;
         this.access = access;
@@ -72,6 +74,9 @@ public class ConsentService {
                 seniors.saveAndFlush(senior);
                 audit.record(Entry.of(user.getId(), "SENIOR_STATUS_CHANGED", "elderly_profile", seniorId, seniorId)
                         .withDetails(Map.of("from", before.name(), "to", after.name(), "reason", "SCHEDULED_CALLS consent " + req.status())));
+                if (after == SeniorStatus.ACTIVE) {
+                    events.publishEvent(new com.carecircle.api.care.SeniorActivatedEvent(seniorId, user.getId()));
+                }
             }
         }
         return overview(senior);

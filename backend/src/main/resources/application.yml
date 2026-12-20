@@ -47,6 +47,19 @@ app:
     lockout-minutes: ${APP_SECURITY_LOCKOUT_MINUTES:15}
     invitation-days: ${APP_SECURITY_INVITATION_DAYS:7}
     cors-allowed-origins: ${APP_SECURITY_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  jobs:
+    enabled: ${APP_JOBS_ENABLED:true}
+    poll-millis: ${APP_JOBS_POLL_MILLIS:1000}
+    batch-size: ${APP_JOBS_BATCH_SIZE:10}
+    lease-seconds: ${APP_JOBS_LEASE_SECONDS:120}
+    worker-id: ${APP_JOBS_WORKER_ID:}
+  calls:
+    attempt-offsets-minutes: ${APP_CALLS_ATTEMPT_OFFSETS_MINUTES:0,10,25,45}
+    answer-timeout-seconds: ${APP_CALLS_ANSWER_TIMEOUT_SECONDS:180}
+    transcript-retention-days: ${APP_CALLS_TRANSCRIPT_RETENTION_DAYS:90}
+    materialize-hours-ahead: ${APP_CALLS_MATERIALIZE_HOURS_AHEAD:36}
+  providers:
+    telephony: ${APP_PROVIDERS_TELEPHONY:simulator}
   bootstrap-admin:
     email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
     password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}

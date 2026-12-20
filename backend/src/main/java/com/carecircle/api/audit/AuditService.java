@@ -51,8 +51,17 @@ public class AuditService {
         insert(e);
     }
 
+    /** For actions taken by the platform itself (scheduler, call engine). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSystem(Entry e) {
+        insert(e, "SYSTEM");
+    }
+
     private void insert(Entry e) {
-        String actorType = e.actorUserId() == null ? "ANONYMOUS" : "USER";
+        insert(e, e.actorUserId() == null ? "ANONYMOUS" : "USER");
+    }
+
+    private void insert(Entry e, String actorType) {
         jdbc.sql("""
                 insert into audit_logs (actor_user_id, actor_type, action, entity_type, entity_id,
                                         elderly_profile_id, purpose, ip, request_id, details)

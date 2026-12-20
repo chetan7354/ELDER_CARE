@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api, SeniorDetail, label } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
 import { Card, ErrorBox, Loading, StatusBadge } from "@/components/ui";
+import { CheckinHistory, ScheduleSection } from "@/components/checkins";
 import { ConsentSection, ContactsSection, FamilySection, HealthSection, statusExplanation } from "@/components/senior-sections";
 
 function SeniorPage() {
@@ -31,6 +32,8 @@ function SeniorPage() {
         <p className="mt-4 rounded-lg bg-slate-50 p-3 text-slate-800">{statusExplanation(s)}</p>
         {s.accessNotes && <p className="mt-3 text-slate-700"><span className="font-medium">Access notes:</span> {s.accessNotes}</p>}
       </Card>
+      {s.status !== "PENDING_CONSENT" && <CheckinHistory seniorId={s.id} />}
+      <ScheduleSection senior={s} />
       <ConsentSection seniorId={s.id} />
       <FamilySection senior={s} />
       <ContactsSection senior={s} />
