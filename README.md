@@ -32,7 +32,7 @@ docs/       PRD and implementation plan
 Requirements: Java 21, Maven 3.9+, PostgreSQL 16 (or Docker).
 
 ```bash
-# Option A: docker compose (postgres + api)
+# Option A: docker compose (postgres + api + web), see the step-by-step section below
 cp .env.example .env   # fill in POSTGRES_PASSWORD and APP_SECURITY_JWT_SECRET
 docker compose up --build
 
@@ -54,11 +54,27 @@ cd frontend && cp .env.example .env.local && npm install && npm run dev   # http
 To create the first administrator, set `APP_BOOTSTRAP_ADMIN_EMAIL` and `APP_BOOTSTRAP_ADMIN_PASSWORD`
 for one boot, then remove them.
 
+## See it running on your own computer (free, about 10 minutes the first time)
+1. Install **Docker Desktop** (Windows / Mac) from docker.com and open it once so it is running.
+2. Download this repository: on GitHub press **Code → Download ZIP** and unzip it (or `git clone` it).
+3. In the unzipped folder, make a copy of `.env.example` named `.env`. You can change the admin password inside it if you like.
+4. Open a terminal in that folder (Windows: right-click the folder → *Open in Terminal*) and run:
+   ```bash
+   docker compose up --build
+   ```
+   The first run downloads and builds everything, which takes a few minutes. Wait until the logs stop scrolling.
+5. Open **http://localhost:3000** in Chrome.
+6. To stop: press `Ctrl+C` in the terminal. Run `docker compose up` again later; your test data is kept.
+   To wipe all test data: `docker compose down -v`.
+
+Admin login: the `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD` from your `.env`
+(default `admin@care.local` / `Pick-A-Local-Pass-42`).
+
 ## Try it for free (no vendor accounts needed)
 Everything runs locally with a **phone simulator** instead of a real phone line. No calls, SMS or
 paid APIs are used, and every simulated result is labelled as such.
 
-1. Start Postgres, the API (with `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD` set) and the web app as above.
+1. Start the app (Docker steps above, or the manual setup).
 2. In the web app, register as a family member and add a parent.
 3. Sign in as the admin in another browser (or a private window). Open the parent under **Care operations** and record their consent for scheduled calls.
 4. Open **Phone simulator (test mode)**, pick the parent and press **Ring the phone**. You play the parent:

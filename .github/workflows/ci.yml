@@ -94,3 +94,24 @@ jobs:
         run: npx playwright test
       - if: failure()
         run: tail -100 backend/api.log; tail -100 frontend/web.log
+
+  # Proves the laptop setup works: build all images, start the stack exactly as README says, sign in as admin.
+  docker-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack from .env.example
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait --wait-timeout 300
+      - name: Smoke test through the web app
+        run: |
+          curl -sf http://localhost:3000/login > /dev/null
+          code=$(curl -s -o /tmp/login.json -w '%{http_code}' -X POST http://localhost:3000/bff/auth/login \
+            -H 'content-type: application/json' -H 'origin: http://localhost:3000' -H 'x-carecircle-csrf: 1' \
+            -d '{"identifier":"admin@care.local","password":"Pick-A-Local-Pass-42"}')
+          cat /tmp/login.json; echo
+          test "$code" = "200"
+          grep -q '"ADMIN"' /tmp/login.json
+      - if: failure()
+        run: docker compose ps; docker compose logs --tail 100
