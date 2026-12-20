@@ -77,6 +77,16 @@ Purposes: `SCHEDULED_CALLS, CALL_RECORDING, HEALTH_DATA, FAMILY_SHARING, RESPOND
 | PUT | `/admin/users/{id}/permissions` | ADMIN. Staff only. |
 | GET | `/admin/audit-logs?seniorId=&limit=` | ADMIN |
 
+## Medicines (health data: VIEW_HEALTH to read, EDIT_HEALTH to change; staff need HEALTH_DATA)
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/seniors/{id}/medications` | Active and stopped medicines |
+| POST | `/seniors/{id}/medications` | `{name, spokenName?, dosageText?, instructions?, prescriberName?, prescriberPhone?, slots [MORNING/AFTERNOON/EVENING], startDate, endDate?}` → 201. Dose text is stored as entered. |
+| PUT | `/seniors/{id}/medications/{medId}` | Same body plus `version` (optimistic lock → 409 `STALE_UPDATE`) |
+| POST | `/seniors/{id}/medications/{medId}/stop` | `{reason}` |
+| GET | `/seniors/{id}/medications/history?days=7` | Per-dose answers (max 90 days): `status` TAKEN_CONFIRMED / NOT_TAKEN / UNSURE / SKIPPED_PER_DOCTOR / UNABLE_TO_CONFIRM, `source` AI_CALL / FAMILY / STAFF / SYSTEM |
+| POST | `/seniors/{id}/medications/{medId}/doses` | `{doseDate, slot, status, note?}`: record what a person verified; replaces the AI answer for that dose; future dates → 400 `FUTURE_DOSE` |
+
 ## Check-ins and schedules
 | Method | Path | Who | Notes |
 | --- | --- | --- | --- |

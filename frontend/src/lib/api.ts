@@ -137,3 +137,21 @@ export function formatTime(iso: string | null) {
   if (!iso) return "";
   return new Date(iso).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
 }
+
+export type Medication = {
+  id: string; name: string; spokenName: string | null; dosageText: string | null; instructions: string | null;
+  prescriberName: string | null; prescriberPhone: string | null; slots: string[]; startDate: string; endDate: string | null;
+  status: "ACTIVE" | "STOPPED"; stoppedReason: string | null; updatedAt: string; version: number;
+};
+export type DoseRecord = {
+  id: string; medicationId: string; medicationName: string; doseDate: string; slot: string; status: string;
+  source: "AI_CALL" | "FAMILY" | "STAFF" | "SYSTEM"; recordedByName: string | null; note: string | null; recordedAt: string;
+};
+/** Plain words for dose answers. Nothing here is ever inferred from a reminder being sent. */
+export const DOSE_STATUS: Record<string, { text: string; tone: "ok" | "warn" | "bad" | "neutral" }> = {
+  TAKEN_CONFIRMED: { text: "Taken (confirmed)", tone: "ok" },
+  NOT_TAKEN: { text: "Not taken", tone: "bad" },
+  UNSURE: { text: "Not sure", tone: "warn" },
+  SKIPPED_PER_DOCTOR: { text: "Skipped, doctor's instruction (as reported)", tone: "warn" },
+  UNABLE_TO_CONFIRM: { text: "Couldn't confirm", tone: "warn" },
+};

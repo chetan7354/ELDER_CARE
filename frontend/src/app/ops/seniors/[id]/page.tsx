@@ -9,6 +9,7 @@ import { RequireAuth } from "@/components/require-auth";
 import { Button, Card, ErrorBox, Input, Loading, Select, StatusBadge, TextArea, fieldError } from "@/components/ui";
 import { CheckinHistory, ScheduleSection } from "@/components/checkins";
 import { ContactsSection, FamilySection, HealthSection } from "@/components/senior-sections";
+import { MedicationsSection } from "@/components/medications";
 
 const PURPOSES = ["SCHEDULED_CALLS", "CALL_RECORDING", "HEALTH_DATA", "FAMILY_SHARING", "RESPONDER_VISITS", "MARKETING"];
 
@@ -104,6 +105,7 @@ function OpsSenior() {
       <ScheduleSection senior={s} />
       <FamilySection senior={s} />
       <ContactsSection senior={s} />
+      {healthAllowed ? <MedicationsSection senior={s} /> : <Card title="Medicines"><p className="text-slate-600">You need the health data permission to view this.</p></Card>}
       {healthAllowed ? <HealthSection senior={s} /> : <Card title="Health notes"><p className="text-slate-600">You need the health data permission to view this.</p></Card>}
     </div>
   );

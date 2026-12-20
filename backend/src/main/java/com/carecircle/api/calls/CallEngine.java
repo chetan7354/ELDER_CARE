@@ -1,5 +1,11 @@
 package com.carecircle.api.calls;
 
+import com.carecircle.api.medications.MedicationService;
+import com.carecircle.api.dialogue.ScriptedDialogueEngine;
+import java.util.LinkedHashMap;
+import java.time.ZoneId;
+import java.time.LocalDate;
+
 import com.carecircle.api.audit.AuditService;
 import com.carecircle.api.audit.AuditService.Entry;
 import com.carecircle.api.care.ElderlyProfile;
@@ -47,6 +53,7 @@ public class CallEngine {
     private final ConsentService consent;
     private final TelephonyProvider telephony;
     private final DialogueEngine dialogue;
+    private final MedicationService medications;
     private final JobQueue jobs;
     private final AuditService audit;
     private final JdbcClient jdbc;
@@ -57,7 +64,8 @@ public class CallEngine {
     public CallEngine(WellnessCheckinRepository checkins, CallAttemptRepository attempts, CallSessionRepository sessions,
                       ElderlyProfileRepository seniors, ConsentService consent, TelephonyProvider telephony,
                       DialogueEngine dialogue, JobQueue jobs, AuditService audit, JdbcClient jdbc, ObjectMapper json,
-                      CallProperties props, Clock clock) {
+                      CallProperties props, Clock clock, MedicationService medications) {
+        this.medications = medications;
         this.checkins = checkins;
         this.attempts = attempts;
         this.sessions = sessions;
@@ -221,6 +229,7 @@ public class CallEngine {
                 : "No answer after " + c.getAttemptsMade() + " attempts (last: " + a.getOutcome() + ")";
         c.moveTo(CheckinState.UNREACHABLE, now, why);
         checkins.saveAndFlush(c);
+        logUnconfirmedMedicines(c);
         // Phase 4 replaces this with the family notification ladder. Until then the care team sees it in
         // the "needs attention" list; it is never silently dropped.
         systemAudit("CHECKIN_UNREACHABLE", c, Map.of("attempts", c.getAttemptsMade(), "lastOutcome", a.getOutcome().name()));
@@ -241,6 +250,9 @@ public class CallEngine {
         st.slot = c.getSlot();
         st.language = senior.getPreferredLanguage();
         st.name = senior.getPreferredName() + (senior.getHonorific() == null ? "" : " " + senior.getHonorific());
+        for (var m : medications.dueFor(c.getElderlyProfileId(), doseDate(c, senior), c.getSlot())) {
+            st.meds.add(new DialogueState.Med(m.id().toString(), m.spokenName()));
+        }
         DialogueEngine.Turn t = dialogue.start(st);
         CallSession s = new CallSession(a.getId(), "AI_AGENT", dialogue.name(), senior.getPreferredLanguage());
         s.setState(json.writeValueAsString(st));
@@ -304,8 +316,23 @@ public class CallEngine {
         attempts.saveAndFlush(a);
 
         List<String> concerns = new ArrayList<>(st.concerns);
-        if ("UNABLE_TO_CONFIRM".equals(st.medicines) || "UNSURE".equals(st.medicines)) concerns.add("MEDICINE_NOT_CONFIRMED");
-        if ("NOT_TAKEN".equals(st.medicines)) concerns.add("MEDICINE_NOT_TAKEN");
+        if (st.meds.isEmpty()) {
+            if ("UNABLE_TO_CONFIRM".equals(st.medicines) || "UNSURE".equals(st.medicines)) concerns.add("MEDICINE_NOT_CONFIRMED");
+            if ("NOT_TAKEN".equals(st.medicines)) concerns.add("MEDICINE_NOT_TAKEN");
+            if ("SKIPPED_PER_DOCTOR".equals(st.medicines)) concerns.add("MEDICINE_SKIPPED_PER_DOCTOR (as reported, please verify)");
+        } else {
+            for (DialogueState.Med m : st.meds) {
+                String r = st.medResults.getOrDefault(m.id, "UNABLE_TO_CONFIRM");
+                switch (r) {
+                    case "NOT_TAKEN" -> concerns.add("MEDICINE_NOT_TAKEN: " + m.name);
+                    case "UNSURE", "UNABLE_TO_CONFIRM" -> concerns.add("MEDICINE_NOT_CONFIRMED: " + m.name);
+                    case "SKIPPED_PER_DOCTOR" -> concerns.add("MEDICINE_SKIPPED_PER_DOCTOR: " + m.name + " (as reported, please verify)");
+                    default -> { }
+                }
+            }
+            if (st.medResults.size() < st.meds.size()) st.medicines = ScriptedDialogueEngine.overall(withMissing(st));
+        }
+        logCallMedicines(c, st);
         String summary = summarize(st);
         boolean keepTranscript = consent.isGranted(c.getElderlyProfileId(), ConsentPurpose.CALL_RECORDING);
         if (keepTranscript) {
@@ -316,7 +343,7 @@ public class CallEngine {
 
         if (c.getState() == CheckinState.EMERGENCY_FLAGGED) return; // stays flagged for humans
         boolean concern = st.helpRequested || st.humanRequested || st.optOutRequested || "POOR".equals(st.wellbeing)
-                || concerns.stream().anyMatch(x -> x.startsWith("CONCERN") || x.startsWith("MEDICINE_NOT"));
+                || concerns.stream().anyMatch(x -> x.startsWith("CONCERN") || x.startsWith("MEDICINE_"));
         c.moveTo(concern ? CheckinState.COMPLETED_WITH_CONCERN : CheckinState.COMPLETED, now, summary);
         checkins.saveAndFlush(c);
         systemAudit(concern ? "CHECKIN_COMPLETED_WITH_CONCERN" : "CHECKIN_COMPLETED", c, Map.of("medicines", st.medicines));
@@ -331,6 +358,34 @@ public class CallEngine {
         if (st.optOutRequested) parts.add("asked us to stop calling");
         if (!st.unanswered.isEmpty()) parts.add("unanswered: " + String.join(", ", st.unanswered).toLowerCase());
         return String.join("; ", parts);
+    }
+
+    private LocalDate doseDate(WellnessCheckin c, ElderlyProfile senior) {
+        return c.getScheduledFor().atZone(ZoneId.of(senior.getTimezone())).toLocalDate();
+    }
+
+    private static List<String> withMissing(DialogueState st) {
+        List<String> all = new ArrayList<>();
+        for (DialogueState.Med m : st.meds) all.add(st.medResults.getOrDefault(m.id, "UNABLE_TO_CONFIRM"));
+        return all;
+    }
+
+    /** Every medicine due in this slot gets a row; one never asked about is UNABLE_TO_CONFIRM, never "taken". */
+    private void logCallMedicines(WellnessCheckin c, DialogueState st) {
+        if (st.meds.isEmpty()) return;
+        ElderlyProfile senior = seniors.findLive(c.getElderlyProfileId()).orElseThrow();
+        Map<UUID, String> statuses = new LinkedHashMap<>();
+        for (DialogueState.Med m : st.meds) statuses.put(UUID.fromString(m.id), st.medResults.getOrDefault(m.id, "UNABLE_TO_CONFIRM"));
+        medications.recordFromCall(c.getElderlyProfileId(), c.getId(), doseDate(c, senior), c.getSlot(), statuses);
+    }
+
+    private void logUnconfirmedMedicines(WellnessCheckin c) {
+        ElderlyProfile senior = seniors.findLive(c.getElderlyProfileId()).orElse(null);
+        if (senior == null) return;
+        LocalDate d = doseDate(c, senior);
+        Map<UUID, String> statuses = new LinkedHashMap<>();
+        for (var m : medications.dueFor(c.getElderlyProfileId(), d, c.getSlot())) statuses.put(m.id(), "UNABLE_TO_CONFIRM");
+        medications.recordFromCall(c.getElderlyProfileId(), null, d, c.getSlot(), statuses);
     }
 
     private void systemAudit(String action, WellnessCheckin c, Map<String, ?> details) {

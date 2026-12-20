@@ -7,7 +7,7 @@ Last updated: 2026-12-20
 | --- | --- |
 | 1 — Design (PRD, architecture, schema, journeys, threat model, plan) | **Done** (awaiting founder review) |
 | 2 — Identity & care core | **Done** (API + web, unit/integration + browser end-to-end tests) |
-| 3 — Calling & medication | **In progress**: 3a done (check-in scheduling, retries, simulated phone line, scripted AI, safety rules, simulator UI). Next: medication module, then real providers. |
+| 3 — Calling & medication | **In progress**: 3a (check-ins, retries, simulator) and 3b (medicines) done. Remaining: real telephony/STT/TTS/LLM adapters (need credentials; free trial paths first). |
 | 4 — Escalation, notifications, family dashboard, incidents | Not started |
 | 5 — Responders & marketplace | Not started |
 | 6 — Admin dashboard, subscriptions, payments | Not started |
@@ -37,6 +37,15 @@ Last updated: 2026-12-20
   - **Phone simulator** (`/ops/simulator`, staff only, clearly labelled SIMULATION): you play the parent — answer, ignore, busy, switched off, etc.; talk by typing or by voice (browser speech recognition and speech output, free); skip retry waits; simulate a telephony outage. The simulator refuses to start when the `prod` profile is active.
   - Web: check-in history and schedule on the family and ops senior pages; Needs attention list on the ops home.
 
+- **Phase 3b: medicines**
+  - Add / edit / stop medicines (primary family member, or a member allowed to manage medicines, with health access; staff need `HEALTH_DATA`). Dose and instructions are stored exactly as entered from the prescription; the system never computes, changes or suggests doses.
+  - Each medicine is tied to morning / afternoon / evening check-ins, with start and optional end date. An optional "spoken name" (e.g. "BP ki goli") is what the AI says on the call.
+  - On each check-in the AI asks about every medicine due in that slot, one by one, and records a per-dose answer: taken (confirmed), not taken, not sure, skipped on doctor's instruction (as reported, flagged to verify), couldn't confirm.
+  - Never assumed: a medicine not asked about (call ended early) or an unclear answer is "couldn't confirm"; an unreachable check-in marks that slot's medicines "couldn't confirm".
+  - Missed / unconfirmed medicines make the check-in "Completed, needs follow-up" with the medicine named.
+  - Family can record a dose they verified themselves; the AI never overwrites it.
+  - Web: Medicines section on the family and ops parent pages with the last 7 days of answers.
+
 ## Deferred from Phase 2 (blocked or later)
 - Phone OTP login (blocked on DLT-registered SMS provider).
 - Email delivery of invitations (blocked on email provider; inviter shares link for now).
@@ -52,16 +61,17 @@ Last updated: 2026-12-20
 - An answered call that never gets a "completed" status stays open (no maximum call duration yet). Add a max-duration timeout before real telephony.
 - Transcript expiry date is stored but no purge job deletes expired transcripts yet.
 - Scripted dialogue understands a fixed set of Hindi/Hinglish/English phrases; free-form answers it doesn't recognise are recorded as "unable to confirm" / unanswered, not guessed.
+- Medicine dose dates use India time (Asia/Kolkata) for history and family entries.
 - Staff list of seniors is capped at the 200 most recent (no search/pagination yet).
 
 ## Integration requirements (nothing configured yet)
 See [docs/IMPLEMENTATION_PLAN.md §3](docs/IMPLEMENTATION_PLAN.md). Most urgent to start now because approvals take weeks: **Exotel business KYC + ExoPhone**, **DLT registration**, **Meta Business verification for WhatsApp**.
 
 ## Test results
-47/47 backend integration tests and 4/4 browser end-to-end tests passing on 2026-12-20. Details in [TESTING.md](TESTING.md).
+54/54 backend integration tests and 5/5 browser end-to-end tests passing on 2026-12-20. Details in [TESTING.md](TESTING.md).
 
 ## Next implementation tasks
-1. Medication module (Phase 3b): medicines and schedules entered by an authorised family member, asked about by name in check-ins, missed-medicine flags.
+1. Medicine reminders as push/SMS between calls (needs a notification channel, Phase 4) and day-of-week schedules for medicines (daily only today).
 2. Optional free real-world paths: Twilio trial calls to your own verified number, Telegram bot alerts, FCM push, free email tier, free-tier LLM for more natural conversation (behind the same safety rules).
 3. Max call duration timeout and transcript purge job.
 4. Founder review of PRD decisions A1–A11.
