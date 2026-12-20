@@ -66,7 +66,7 @@ Last updated: 2026-12-20
 - No MFA for staff yet (required before production).
 - Health profile and access notes are not column-encrypted yet (storage-level encryption only).
 - Primary-role transfer has no endpoint (support-only for now).
-- Docker image build not verified in this environment; CI does not build it yet.
+- Docker images are built and the full stack is started by the `docker-compose` CI job (no Docker daemon in the dev environment).
 - Next.js keeps recently visited pages mounted but hidden (React Activity); harmless for users, but tests must target visible elements.
 - An answered call that never gets a "completed" status stays open (no maximum call duration yet). Add a max-duration timeout before real telephony.
 - Transcript expiry date is stored but no purge job deletes expired transcripts yet.

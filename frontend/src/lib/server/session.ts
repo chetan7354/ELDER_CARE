@@ -8,7 +8,9 @@ import { cookies } from "next/headers";
 export const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
 const ACCESS = "cc_at";
 const REFRESH = "cc_rt";
-const secure = process.env.NODE_ENV === "production";
+// Secure cookies in production. COOKIE_SECURE=false is only for running a production build over plain
+// http://localhost (docker compose on a laptop); never set it on a real deployment.
+const secure = process.env.COOKIE_SECURE === "false" ? false : process.env.NODE_ENV === "production";
 
 export type TokenResponse = {
   accessToken: string;
