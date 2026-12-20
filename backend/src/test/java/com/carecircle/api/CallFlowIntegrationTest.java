@@ -87,7 +87,7 @@ class CallFlowIntegrationTest extends IntegrationTestBase {
     void noAnswerBusySwitchedOffNetworkFailureThenUnreachable() throws Exception {
         String call = startCheckinAndGetCall();
         event(call, "NO_ANSWER");
-        assertState("RETRY_WAIT", "CALLING");
+        assertState("RETRY_WAIT");
         // Attempt 2 is due 10 minutes after the scheduled time, not before.
         assertThat(runner.runOnce()).isZero();
         assertThat(openCalls()).isEmpty();
@@ -96,6 +96,7 @@ class CallFlowIntegrationTest extends IntegrationTestBase {
         runner.runOnce();
         String call2 = openCalls().get(0);
         assertThat(call2).isNotEqualTo(call);
+        assertState("CALLING"); // only now, when attempt 2 is actually dialled
         event(call2, "SWITCHED_OFF");
 
         clock.advance(Duration.ofMinutes(15));
@@ -153,7 +154,7 @@ class CallFlowIntegrationTest extends IntegrationTestBase {
         runner.runOnce();
         String outcome = jdbc.queryForObject("select outcome from call_attempts where attempt_number = 1", String.class);
         assertThat(outcome).isEqualTo("UNKNOWN");
-        assertState("CALLING", "RETRY_WAIT");
+        assertState("RETRY_WAIT");
     }
 
     // Scenario 17
@@ -238,7 +239,7 @@ class CallFlowIntegrationTest extends IntegrationTestBase {
         say(call, "");
         event(call, "COMPLETED");
         assertThat(jdbc.queryForObject("select outcome from call_attempts where attempt_number = 1", String.class)).isEqualTo("NO_RESPONSE");
-        assertState("CALLING", "RETRY_WAIT");
+        assertState("RETRY_WAIT");
     }
 
     @Test

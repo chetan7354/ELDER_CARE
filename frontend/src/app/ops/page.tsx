@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, SeniorSummary, label } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
-import { ErrorBox, Loading, StatusBadge } from "@/components/ui";
+import { ErrorBox, LinkButton, Loading, StatusBadge } from "@/components/ui";
+import { AttentionList } from "@/components/attention";
 
 function OpsHome() {
   const [seniors, setSeniors] = useState<SeniorSummary[] | null>(null);
@@ -24,8 +25,12 @@ function OpsHome() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Care operations</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Care operations</h1>
+        <LinkButton href="/ops/simulator">Phone simulator (test mode)</LinkButton>
+      </div>
       <p className="text-slate-600">Every profile you open is recorded in the audit log.</p>
+      <AttentionList />
       <ErrorBox error={error} />
       {!seniors && !error && <Loading />}
       {seniors && (

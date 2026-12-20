@@ -7,6 +7,7 @@ import { api, ConsentOverview, SeniorDetail, label } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { RequireAuth } from "@/components/require-auth";
 import { Button, Card, ErrorBox, Input, Loading, Select, StatusBadge, TextArea, fieldError } from "@/components/ui";
+import { CheckinHistory, ScheduleSection } from "@/components/checkins";
 import { ContactsSection, FamilySection, HealthSection } from "@/components/senior-sections";
 
 const PURPOSES = ["SCHEDULED_CALLS", "CALL_RECORDING", "HEALTH_DATA", "FAMILY_SHARING", "RESPONDER_VISITS", "MARKETING"];
@@ -99,6 +100,8 @@ function OpsSenior() {
         </div>
       </Card>
       <ConsentRecorder senior={s} onChange={load} />
+      {s.status !== "PENDING_CONSENT" && <CheckinHistory seniorId={s.id} />}
+      <ScheduleSection senior={s} />
       <FamilySection senior={s} />
       <ContactsSection senior={s} />
       {healthAllowed ? <HealthSection senior={s} /> : <Card title="Health notes"><p className="text-slate-600">You need the health data permission to view this.</p></Card>}

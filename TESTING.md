@@ -17,10 +17,10 @@ Each test truncates all tables first, so tests are independent and order-free.
 ## Latest results
 | Date | Suite | Result |
 | --- | --- | --- |
-| 2026-12-20 | backend `mvn test` (local, Postgres 16.x) | **28 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5) |
+| 2026-12-20 | backend `mvn verify` (local, Postgres 16.x) | **47 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5, CallFlow 15, JobQueue 4) |
 | 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
 | 2026-12-20 | Web: `npm run lint`, `npm run build` | Pass |
-| 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **2 passed** |
+| 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **4 passed** |
 | — | Docker image build | **Not run** (no Docker daemon in the build environment). CI does not build the image yet. |
 
 ## What is covered (Phase 2)
@@ -36,22 +36,45 @@ Each test truncates all tables first, so tests are independent and order-free.
 | Contacts | trusted local contact requires recorded agreement |
 | Consent | family can't record consent; SCHEDULED_CALLS GRANTED → ACTIVE, WITHDRAWN → PAUSED, with history and audit; other purposes don't activate calls; guardian must be named; evidence required; audit log admin-only |
 
+## What is covered (Phase 3a)
+| Test | Scenario |
+| --- | --- |
+| consentCreatesDefaultScheduleAndUpcomingCheckins | schedule + planned check-ins appear only after consent |
+| seniorAnswersNormally | #1 |
+| noAnswerBusySwitchedOffNetworkFailureThenUnreachable | #2–#5; retry waits honoured; state is "No answer yet" (not "Calling now") between attempts |
+| invalidNumberIsNotRetried | invalid number goes straight to the care team |
+| duplicateWebhookIsIgnored | #12 |
+| missingWebhookIsTreatedAsFailureNeverSuccess | provider never reports → failure |
+| telecomOutageRetriesAndNeverReportsSuccess | #17 |
+| withdrawnConsentStopsCalls, consentWithdrawnBetweenStartAndDialIsRespected | #15 |
+| explicitEmergencyIsFlaggedImmediatelyMidCall | #11 (flagging; incident handling is Phase 4) |
+| medicineNotConfirmedIsAConcernNotAnAssumption | #14 |
+| answeredButSilentIsNoResponseAndRetried | connected but no meaningful response |
+| seniorCanAskToStopCallsAndItIsFlaggedForTheTeam | opt-out request |
+| familyWithoutHealthPermissionSeesStatusButNotSummary | health-data gating |
+| simulatorIsStaffOnly | mock tools not reachable by families |
+| JobQueue: concurrentWorkersNeverClaimTheSameJob (+3) | #13 for jobs; retries, backoff, dead state |
+
 ## Browser end-to-end (frontend/e2e)
 1. Son registers → adds father → sees "Waiting for consent" and "No calls are being made yet" → creates an invitation link → sister registers from the link and accepts → sister can't see access notes or health notes → admin signs in and records the father's verbal consent → son sees "Check-ins allowed" with the explicit note that this is not a "checked on today" status.
 2. Signed-out visitor is redirected to sign in; a stranger opening a parent page gets "not found".
+3. Phone simulator: parent doesn't answer → "No answer yet, will try again" → skip the wait → attempt 2 → parent answers and talks in Hinglish → AI asks about sleep and medicine → check-in completed; the son sees the result and the medicine answer, and no "Safe" label anywhere.
+4. Phone simulator: parent says "main bathroom mein gir gaya" → flagged as a possible emergency mid-call → appears in the care team's Needs attention list → the son sees "Possible emergency, care team alerted".
+
+Note: registration is rate-limited to 10 per IP per hour. Re-running the whole browser suite many times against the same API instance will hit it; restart the API to reset (in-memory limiter).
 
 Run: start API (with `APP_BOOTSTRAP_ADMIN_*`) and web, then `E2E_ADMIN_EMAIL=… E2E_ADMIN_PASSWORD=… npx playwright test` in `frontend/`. CI runs the same flow with Chromium.
 
 ## The brief's 18 safety scenarios — where they will be tested
 | # | Scenario | Phase |
 | --- | --- | --- |
-| 1–5 | answers / no answer / switched off / network unavailable / all retries fail | 3 |
+| 1–5 | answers / no answer / switched off / network unavailable / all retries fail | 3 (**done**, see above) |
 | 6–7 | family acknowledges / doesn't | 4 |
 | 8–10 | responder accepts / rejects / wrong address | 5 |
 | 11 | emergency explicitly reported | 4 |
-| 12 | duplicate webhook | 3 |
+| 12 | duplicate webhook | 3 (**done**) |
 | 13 | two workers process the same incident | 4 |
-| 14 | medicine not confirmed | 3 |
-| 15 | user withdraws calling consent | 2 (consent → PAUSED, **done**) and 3 (no calls scheduled for PAUSED) |
-| 16–17 | AI / telecom provider unavailable | 3 |
+| 14 | medicine not confirmed | 3 (**done** for check-in answers; per-medicine tracking in 3b) |
+| 15 | user withdraws calling consent | 2 and 3 (**done**) |
+| 16–17 | AI / telecom provider unavailable | 17 **done**; 16 when an LLM is added (scripted engine has no external dependency) |
 | 18 | database connection fails | 4 (job runner resumes; no lost escalations) |

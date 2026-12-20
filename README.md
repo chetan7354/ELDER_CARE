@@ -54,6 +54,21 @@ cd frontend && cp .env.example .env.local && npm install && npm run dev   # http
 To create the first administrator, set `APP_BOOTSTRAP_ADMIN_EMAIL` and `APP_BOOTSTRAP_ADMIN_PASSWORD`
 for one boot, then remove them.
 
+## Try it for free (no vendor accounts needed)
+Everything runs locally with a **phone simulator** instead of a real phone line. No calls, SMS or
+paid APIs are used, and every simulated result is labelled as such.
+
+1. Start Postgres, the API (with `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD` set) and the web app as above.
+2. In the web app, register as a family member and add a parent.
+3. Sign in as the admin in another browser (or a private window). Open the parent under **Care operations** and record their consent for scheduled calls.
+4. Open **Phone simulator (test mode)**, pick the parent and press **Ring the phone**. You play the parent:
+   - choose *Answer*, *Don't answer*, *Busy*, *Phone switched off* and so on;
+   - after answering, type replies (e.g. `theek hoon`, `haan dawai le li`) or press **🎤 Speak** to talk (Chrome/Edge; Hindi recognition works best in Chrome). Tick *Speak AI replies aloud* to hear the AI;
+   - try `main gir gaya` to see a possible emergency flagged instantly;
+   - after a missed call, press **Skip the wait: retry now** instead of waiting 10 minutes;
+   - **Simulate a provider outage** to see that nothing is reported as a success when calls can't be placed.
+5. Back in the family browser, the parent's page shows each check-in's real outcome.
+
 ## Principles we hold ourselves to
 - A successful API response is not a completed real-world action.
 - No "safe" status without positive, timestamped evidence.

@@ -103,3 +103,37 @@ export const RELATIONSHIPS = [
 export function label(s: string) {
   return s.charAt(0) + s.slice(1).toLowerCase().replaceAll("_", " ");
 }
+
+export type CheckinView = {
+  id: string; seniorId: string; seniorName: string; slot: string; scheduledFor: string; state: string;
+  stateChangedAt: string; attemptsMade: number; note: string | null; needsAttention: boolean;
+  attentionResolvedAt: string | null;
+  attempts: { attemptNumber: number; requestedAt: string | null; answeredAt: string | null; endedAt: string | null; durationSeconds: number | null; outcome: string | null }[];
+  summary: string | null; wellbeing: string | null; medicines: string | null; helpRequested: boolean;
+  concerns: string[]; distressDetected: boolean; summaryHidden: boolean;
+};
+export type ScheduleView = { id: string; slot: string; localTime: string; daysOfWeek: number[]; enabled: boolean; version: number };
+export type SimCall = {
+  callId: string; checkinId: string; seniorId: string; seniorName: string; phone: string; language: string; slot: string;
+  attemptNumber: number; requestedAt: string; answeredAt: string | null; conversationStarted: boolean;
+};
+export type ConversationTurn = { aiText: string; ended: boolean; emergency: boolean; matchedPhrases: string[] };
+
+/** Plain-language check-in states. None of them says "safe". */
+export const CHECKIN_STATE: Record<string, { text: string; tone: "ok" | "warn" | "bad" | "neutral" }> = {
+  SCHEDULED: { text: "Planned", tone: "neutral" },
+  CALLING: { text: "Calling now", tone: "neutral" },
+  IN_CONVERSATION: { text: "On the call", tone: "neutral" },
+  RETRY_WAIT: { text: "No answer yet, will try again", tone: "warn" },
+  COMPLETED: { text: "Check-in completed", tone: "ok" },
+  COMPLETED_WITH_CONCERN: { text: "Completed, needs follow-up", tone: "warn" },
+  EMERGENCY_FLAGGED: { text: "Possible emergency, care team alerted", tone: "bad" },
+  UNREACHABLE: { text: "Could not reach, care team following up", tone: "bad" },
+  SKIPPED_NO_CONSENT: { text: "Not called (no consent)", tone: "neutral" },
+  SKIPPED_PAUSED: { text: "Not called (calls paused)", tone: "neutral" },
+};
+
+export function formatTime(iso: string | null) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
+}

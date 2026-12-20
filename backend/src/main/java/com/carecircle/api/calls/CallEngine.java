@@ -98,7 +98,11 @@ public class CallEngine {
         int n = c.nextAttemptNumber();
         CallAttempt a = new CallAttempt(c.getId(), n, telephony.name());
         attempts.saveAndFlush(a);
-        c.moveTo(CheckinState.CALLING, now, null);
+        // A retry stays in RETRY_WAIT until it is actually dialled, so the family never sees
+        // "Calling now" during the 10-20 minute gap between attempts.
+        if (c.getState() == CheckinState.SCHEDULED) {
+            c.moveTo(CheckinState.CALLING, now, null);
+        }
         checkins.saveAndFlush(c);
         Instant at = c.getScheduledFor().plus(Duration.ofMinutes(props.attemptOffsetsMinutes().get(n - 1)));
         if (at.isBefore(now)) at = now;
@@ -126,6 +130,10 @@ public class CallEngine {
             String providerCallId = telephony.placeCall(a.getId(), senior.getPhoneE164());
             a.requested(providerCallId, now, now.plusSeconds(props.answerTimeoutSeconds()));
             attempts.saveAndFlush(a);
+            if (c.getState() != CheckinState.CALLING) {
+                c.moveTo(CheckinState.CALLING, now, null);
+                checkins.saveAndFlush(c);
+            }
             jobs.enqueue(JOB_TIMEOUT, Map.of("attemptId", a.getId().toString()), a.getExpectedBy(), "timeout:" + a.getId());
         } catch (TelephonyUnavailableException e) {
             log.warn("Telephony unavailable for attempt {}: {}", a.getId(), e.getMessage());

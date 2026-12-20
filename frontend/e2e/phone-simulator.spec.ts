@@ -1,0 +1,109 @@
+import { Browser, expect, Page, test } from "@playwright/test";
+
+/*
+ * Free test mode: the phone line is simulated, everything after it is the real system.
+ * The ops user plays the parent in /ops/simulator.
+ */
+const run = Date.now().toString().slice(-7);
+const letters = run.split("").map((d) => "abcdefghij"[Number(d)]).join("");
+const PASSWORD = "Correct-Horse-42";
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@care.test";
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "";
+
+async function familyWithConsentedParent(browser: Browser, tag: string, fullName: string) {
+  const son = await (await browser.newContext()).newPage();
+  await son.goto("/register");
+  await son.getByLabel("Your full name", { exact: true }).fill("Vikas Gupta");
+  await son.getByLabel("Email", { exact: true }).fill(`vikas${tag}${run}@example.com`);
+  await son.getByLabel("Password", { exact: true }).filter({ visible: true }).fill(PASSWORD);
+  await son.getByRole("button", { name: "Create account" }).click();
+  await expect(son.getByRole("heading", { name: "Your family" })).toBeVisible();
+  await son.getByRole("link", { name: "Add a parent" }).click();
+  await son.getByLabel("Full name", { exact: true }).fill(fullName);
+  await son.getByLabel("What should we call them?", { exact: true }).fill("Kamla");
+  await son.getByLabel("Their mobile number", { exact: true }).fill(`+9197${run}${tag === "a" ? "1" : "2"}`);
+  await son.getByLabel("House / street", { exact: true }).fill("4 Civil Lines");
+  await son.getByLabel("City", { exact: true }).fill("Lucknow");
+  await son.getByLabel("State", { exact: true }).fill("Uttar Pradesh");
+  await son.getByLabel("PIN code", { exact: true }).fill("226001");
+  await son.getByRole("button", { name: "Save" }).click();
+  await expect(son.getByRole("heading", { name: "Kamla ji" })).toBeVisible();
+  const seniorUrl = son.url();
+
+  const ops = await (await browser.newContext()).newPage();
+  await ops.goto("/login");
+  await ops.getByLabel("Email or phone (+91…)", { exact: true }).fill(ADMIN_EMAIL);
+  await ops.getByLabel("Password", { exact: true }).filter({ visible: true }).fill(ADMIN_PASSWORD);
+  await ops.getByRole("button", { name: "Sign in" }).click();
+  await expect(ops.getByRole("heading", { name: "Care operations" })).toBeVisible();
+  await ops.getByRole("link", { name: new RegExp(fullName) }).first().click();
+  await ops.getByLabel("Evidence reference", { exact: true }).fill(`consent-${tag}-${run}`);
+  await ops.getByRole("button", { name: "Record" }).click();
+  await expect(ops.getByText("Recorded Scheduled calls: Granted.")).toBeVisible();
+  return { son, ops, seniorUrl };
+}
+
+async function ring(ops: Page, fullName: string, slot: string) {
+  await ops.goto("/ops/simulator");
+  await expect(ops.getByText("SIMULATION · test mode")).toBeVisible();
+  await ops.getByLabel("Senior", { exact: true }).selectOption({ label: `${fullName} (Lucknow)` });
+  await ops.getByLabel("Which check-in", { exact: true }).selectOption(slot);
+  await ops.getByLabel("Speak AI replies aloud").uncheck();
+  await ops.getByRole("button", { name: "Ring the phone" }).click();
+  return ops.getByTestId("sim-call").filter({ hasText: fullName });
+}
+
+async function say(call: ReturnType<Page["getByTestId"]>, text: string, expectReply: RegExp) {
+  await call.getByLabel("What the parent says").fill(text);
+  await call.getByRole("button", { name: "Send" }).click();
+  await expect(call.getByText(expectReply)).toBeVisible();
+}
+
+test("missed call is retried, then the parent answers and the check-in completes", async ({ browser }) => {
+  const name = `Kamla Devi ${letters}a`;
+  const { son, ops, seniorUrl } = await familyWithConsentedParent(browser, "a", name);
+
+  let call = await ring(ops, name, "MORNING");
+  await expect(call).toContainText("attempt 1");
+  await call.getByRole("button", { name: "Don't answer" }).click();
+  await expect(call).toHaveCount(0);
+  await expect(ops.getByText("No answer yet, will try again")).toBeVisible();
+
+  await ops.getByRole("button", { name: "Skip the wait: retry now" }).click();
+  call = ops.getByTestId("sim-call").filter({ hasText: name });
+  await expect(call).toContainText("attempt 2");
+  await call.getByRole("button", { name: "Answer the call" }).click();
+  await expect(call.getByText(/Namaste Kamla ji, good morning/)).toBeVisible();
+
+  await say(call, "theek hoon beta", /neend theek aayi/);
+  await say(call, "haan accha soya", /dawai le li/);
+  await say(call, "haan le li", /zaroorat hai/);
+  await say(call, "nahi, sab theek hai", /Accha laga aapse baat karke/);
+  await expect(call.getByText("Call ended.")).toBeVisible();
+  await expect(ops.getByText("Check-in completed").first()).toBeVisible();
+
+  // The family sees the real result, including the medicine answer, never a generic "safe".
+  await son.goto(seniorUrl);
+  await expect(son.getByText("Check-in completed").first()).toBeVisible();
+  await expect(son.getByText(/Medicine:/).first()).toBeVisible();
+  await expect(son.getByText(/\bSafe\b/)).toHaveCount(0);
+});
+
+test("parent reports a fall: flagged as a possible emergency and raised for the care team", async ({ browser }) => {
+  const name = `Kamla Devi ${letters}b`;
+  const { son, ops, seniorUrl } = await familyWithConsentedParent(browser, "b", name);
+
+  const call = await ring(ops, name, "EVENING");
+  await call.getByRole("button", { name: "Answer the call" }).click();
+  await expect(call.getByText(/shubh sandhya/)).toBeVisible();
+  await call.getByLabel("What the parent says").fill("main bathroom mein gir gaya, uth nahi pa raha");
+  await call.getByRole("button", { name: "Send" }).click();
+  await expect(call.getByText(/Flagged as a possible emergency/)).toBeVisible();
+
+  await ops.goto("/ops");
+  await expect(ops.getByRole("heading", { name: /Needs attention/ })).toBeVisible();
+  await expect(ops.getByText(name).first()).toBeVisible();
+
+  await son.goto(seniorUrl);
+  await expect(son.getByText("Possible emergency, care team alerted").first()).toBeVisible();
+});
