@@ -22,11 +22,19 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | `PORT` | no | `8080` | |
 | `FORWARD_HEADERS_STRATEGY` | no | `none` | Set `native` only behind a trusted load balancer so client IPs (rate limiting, audit) are correct |
 
+## Web (built)
+| Variable | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `BACKEND_URL` | yes (prod) | `http://localhost:8080` | Server-side only; never sent to browsers |
+
 ## Tests
 | Variable | Default |
 | --- | --- |
 | `TEST_DATABASE_URL` | `jdbc:postgresql://localhost:5432/eldercare_test` |
 | `TEST_DATABASE_USERNAME` / `TEST_DATABASE_PASSWORD` | `eldercare` / `eldercare` |
+| `E2E_BASE_URL` | `http://localhost:3000` |
+| `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` | bootstrap admin of the API under test |
+| `E2E_BROWSER_CHANNEL` | `chrome` (`chromium` in CI) |
 
 ## Planned (not read by code yet)
 See the integrations table in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for

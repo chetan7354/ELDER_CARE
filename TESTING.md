@@ -10,7 +10,7 @@ createdb eldercare_test && psql -c "create role eldercare login password 'elderc
 cd backend && mvn verify
 ```
 Override the DB with `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD`.
-CI (`.github/workflows/ci.yml`) starts a Postgres service container and runs `mvn verify`.
+CI (`.github/workflows/ci.yml`) runs three jobs: backend (`mvn verify` with a Postgres service), frontend (lint + build), and e2e (boots API + web, runs Playwright).
 
 Each test truncates all tables first, so tests are independent and order-free.
 
@@ -19,6 +19,8 @@ Each test truncates all tables first, so tests are independent and order-free.
 | --- | --- | --- |
 | 2026-12-20 | backend `mvn test` (local, Postgres 16.x) | **28 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5) |
 | 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
+| 2026-12-20 | Web: `npm run lint`, `npm run build` | Pass |
+| 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **2 passed** |
 | — | Docker image build | **Not run** (no Docker daemon in the build environment). CI does not build the image yet. |
 
 ## What is covered (Phase 2)
@@ -33,6 +35,12 @@ Each test truncates all tables first, so tests are independent and order-free.
 | Health data | permission-gated; staff need `HEALTH_DATA`; staff reads audited; health text never written to audit log |
 | Contacts | trusted local contact requires recorded agreement |
 | Consent | family can't record consent; SCHEDULED_CALLS GRANTED → ACTIVE, WITHDRAWN → PAUSED, with history and audit; other purposes don't activate calls; guardian must be named; evidence required; audit log admin-only |
+
+## Browser end-to-end (frontend/e2e)
+1. Son registers → adds father → sees "Waiting for consent" and "No calls are being made yet" → creates an invitation link → sister registers from the link and accepts → sister can't see access notes or health notes → admin signs in and records the father's verbal consent → son sees "Check-ins allowed" with the explicit note that this is not a "checked on today" status.
+2. Signed-out visitor is redirected to sign in; a stranger opening a parent page gets "not found".
+
+Run: start API (with `APP_BOOTSTRAP_ADMIN_*`) and web, then `E2E_ADMIN_EMAIL=… E2E_ADMIN_PASSWORD=… npx playwright test` in `frontend/`. CI runs the same flow with Chromium.
 
 ## The brief's 18 safety scenarios — where they will be tested
 | # | Scenario | Phase |

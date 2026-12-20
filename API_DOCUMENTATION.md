@@ -1,5 +1,7 @@
 # API documentation
 
+The web app does not call this API from the browser: it goes through its own `/bff/*` route handlers (see frontend/README.md).
+
 Base path: `/api/v1`. JSON only. Unknown JSON fields are rejected (`400 MALFORMED_REQUEST`).
 Auth: `Authorization: Bearer <accessToken>` except where marked public.
 Every response carries `X-Request-Id`; send your own (8–64 chars, `[A-Za-z0-9-]`) to correlate.

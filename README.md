@@ -4,8 +4,8 @@ A care-coordination platform for seniors who live alone: scheduled AI voice chec
 confirmations, a missed-call safety escalation engine, family notifications, verified local
 responders, and a human operations team behind it all.
 
-> **Status:** Phase 1 (design) complete. Phase 2 backend (auth, roles, senior profiles, family,
-> consent, audit) built and tested; Phase 2 web UI is next. Nothing here calls a real phone, sends a
+> **Status:** Phase 1 (design) and Phase 2 (auth, roles, senior profiles, family, consent, audit —
+> API and web app) built and tested. Phase 3 (calling, starting with a free phone simulator) is next. Nothing here calls a real phone, sends a
 > real notification, or dispatches a real person yet. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Read first
@@ -24,7 +24,7 @@ responders, and a human operations team behind it all.
 ## Repository layout
 ```
 backend/    Spring Boot 4 (Java 21) API — modular monolith
-frontend/   Next.js web app (Phase 2, in progress)
+frontend/   Next.js 16 web app (family and care-operations areas) — see frontend/README.md
 docs/       PRD and implementation plan
 ```
 
@@ -45,6 +45,11 @@ APP_SECURITY_JWT_SECRET="$(openssl rand -base64 48)" \
 mvn spring-boot:run
 ```
 Health: `GET http://localhost:8080/actuator/health`.
+
+Web app (in another terminal):
+```bash
+cd frontend && cp .env.example .env.local && npm install && npm run dev   # http://localhost:3000
+```
 
 To create the first administrator, set `APP_BOOTSTRAP_ADMIN_EMAIL` and `APP_BOOTSTRAP_ADMIN_PASSWORD`
 for one boot, then remove them.

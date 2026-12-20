@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+import {
+  BACKEND_URL, TokenResponse, clearTokens, csrfOk, forwardHeaders, readTokens, refreshSession, storeTokens,
+} from "@/lib/server/session";
+
+const PASSTHROUGH = new Set(["login", "register"]);
+
+export async function POST(req: Request, ctx: RouteContext<"/bff/auth/[action]">) {
+  const { action } = await ctx.params;
+  if (!csrfOk(req)) {
+    return NextResponse.json({ code: "CSRF", message: "Request blocked" }, { status: 403 });
+  }
+
+  if (PASSTHROUGH.has(action)) {
+    const body = await req.text();
+    const res = await fetch(`${BACKEND_URL}/api/v1/auth/${action}`, {
+      method: "POST", headers: forwardHeaders(req), body, cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({ code: "UPSTREAM", message: "Service unavailable" }));
+    if (!res.ok) return NextResponse.json(data, { status: res.status });
+    const tokens = data as TokenResponse;
+    await storeTokens(tokens);
+    return NextResponse.json({ user: tokens.user }, { status: res.status });
+  }
+
+  if (action === "logout") {
+    const { refresh } = await readTokens();
+    if (refresh) {
+      await fetch(`${BACKEND_URL}/api/v1/auth/logout`, {
+        method: "POST", headers: forwardHeaders(req), body: JSON.stringify({ refreshToken: refresh }), cache: "no-store",
+      }).catch(() => undefined);
+    }
+    await clearTokens();
+    return new NextResponse(null, { status: 204 });
+  }
+
+  if (action === "session") {
+    // Returns the current user, refreshing the access token if needed.
+    let { access } = await readTokens();
+    const { refresh } = await readTokens();
+    if (!access) access = (await refreshSession(refresh)) ?? undefined;
+    if (!access) return NextResponse.json({ user: null });
+    let res = await fetch(`${BACKEND_URL}/api/v1/me`, { headers: forwardHeaders(req, access), cache: "no-store" });
+    if (res.status === 401) {
+      const again = await refreshSession(refresh);
+      if (!again) return NextResponse.json({ user: null });
+      res = await fetch(`${BACKEND_URL}/api/v1/me`, { headers: forwardHeaders(req, again), cache: "no-store" });
+    }
+    if (!res.ok) return NextResponse.json({ user: null });
+    return NextResponse.json({ user: await res.json() });
+  }
+
+  return NextResponse.json({ code: "NOT_FOUND", message: "Not found" }, { status: 404 });
+}
