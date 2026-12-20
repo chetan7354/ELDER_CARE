@@ -56,7 +56,7 @@ public abstract class IntegrationTestBase {
     @BeforeEach
     void cleanDatabase() {
         jdbc.execute("""
-                truncate jobs, provider_webhook_events, call_sessions, call_attempts, wellness_checkins, call_schedules,
+                truncate medication_logs, medications, jobs, provider_webhook_events, call_sessions, call_attempts, wellness_checkins, call_schedules,
                          audit_logs, consent_records, health_profiles, emergency_contacts, family_invitations,
                          family_relationships, elderly_profiles, refresh_tokens, users restart identity cascade
                 """);

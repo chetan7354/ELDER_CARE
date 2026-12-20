@@ -87,20 +87,34 @@ public class ScriptedDialogueEngine implements DialogueEngine {
                 if (bad) s.concerns.add(switch (s.step) { case "SLEEP" -> "POOR_SLEEP"; case "MEAL" -> "MISSED_MEAL"; default -> "HEALTH_TROUBLE_TODAY"; });
                 if (!yes(t) && !no(t) && !positive(t) && !negative(t)) s.unanswered.add(s.step);
                 s.step = "MEDICINE";
+                if (!s.meds.isEmpty()) {
+                    return ai(s, String.format(say(s, "Aur %s, kya aapne apni %s le li?", "और %s, क्या आपने अपनी %s ले ली?", "And %s, have you taken your %s?"),
+                            s.name, s.meds.get(0).name), false);
+                }
                 String when = switch (s.slot) { case "MORNING" -> say(s, "subah", "सुबह", "morning"); case "AFTERNOON" -> say(s, "dopahar", "दोपहर", "afternoon"); default -> say(s, "shaam", "शाम", "evening"); };
                 return ai(s, String.format(say(s, "Aur %%s, kya aapne apni %s ki dawai le li?", "और %%s, क्या आपने अपनी %s की दवाई ले ली?", "And %%s, have you taken your %s medicine?"), when)
                         .formatted(s.name), false);
             }
             case "MEDICINE" -> {
-                if (any(t, "pata nahi", "yaad nahi", "not sure", "don't know", "dont know", "पता नहीं", "याद नहीं")) s.medicines = "UNSURE";
-                else if (any(t, "doctor ne mana", "doctor ne band", "doctor said", "डॉक्टर ने मना", "डॉक्टर ने बंद")) s.medicines = "UNSURE";
-                else if (no(t) || any(t, "bhool", "forgot", "भूल")) s.medicines = "NOT_TAKEN";
-                else if (yes(t) || any(t, "le li", "le liya", "kha li", "kha liya", "took", "taken", "ले ली", "ले लिया", "खा ली")) s.medicines = "TAKEN_CONFIRMED";
-                else { s.medicines = "UNABLE_TO_CONFIRM"; s.unanswered.add("MEDICINE"); }
+                String status = medicineAnswer(t);
+                if (!s.meds.isEmpty()) {
+                    DialogueState.Med m = s.meds.get(s.medIndex);
+                    s.medResults.put(m.id, status);
+                    if ("UNABLE_TO_CONFIRM".equals(status)) s.unanswered.add("MEDICINE: " + m.name);
+                    s.medIndex++;
+                    if (s.medIndex < s.meds.size()) {
+                        String pre = "NOT_TAKEN".equals(status) ? doctorAdvice(s) : "";
+                        return ai(s, pre + String.format(say(s, "Aur kya %s bhi le li?", "और क्या %s भी ले ली?", "And have you taken your %s too?"),
+                                s.meds.get(s.medIndex).name), false);
+                    }
+                    s.medicines = overall(s.medResults.values());
+                } else {
+                    s.medicines = status;
+                    if ("UNABLE_TO_CONFIRM".equals(status)) s.unanswered.add("MEDICINE");
+                }
                 s.step = "HELP";
-                String pre = "NOT_TAKEN".equals(s.medicines)
-                        ? say(s, "Koi baat nahi. Doctor ne jaise bataya hai waise hi lijiye; kuch samajh na aaye to doctor ya parivaar se poochh lijiye. ", "कोई बात नहीं। डॉक्टर ने जैसे बताया है वैसे ही लीजिए; कुछ समझ न आए तो डॉक्टर या परिवार से पूछ लीजिए। ", "That's okay. Please take it the way your doctor advised, and check with your doctor or family if unsure. ")
-                        : "";
+                boolean anyNotTaken = "NOT_TAKEN".equals(s.medicines) || s.medResults.containsValue("NOT_TAKEN");
+                String pre = anyNotTaken ? doctorAdvice(s) : "";
                 return ai(s, pre + say(s, "Kya aapko aaj kisi cheez ki zaroorat hai, ya kisi se baat karni hai?", "क्या आपको आज किसी चीज़ की ज़रूरत है, या किसी से बात करनी है?", "Do you need anything today, or would you like to talk to someone from our team?"), false);
             }
             case "HELP" -> {
@@ -124,6 +138,32 @@ public class ScriptedDialogueEngine implements DialogueEngine {
     }
 
     // ---- helpers ----
+
+    /**
+     * Classifies one medicine answer. Anything not clearly understood is UNABLE_TO_CONFIRM, never "taken".
+     * "Doctor stopped it" is recorded as the senior's report; the AI never advises on stopping or changing medicine.
+     */
+    public static String medicineAnswer(String t) {
+        if (any(t, "pata nahi", "yaad nahi", "not sure", "don't know", "dont know", "पता नहीं", "याद नहीं")) return "UNSURE";
+        if (any(t, "doctor ne mana", "doctor ne band", "doctor said", "doctor told", "doctor ne kaha", "डॉक्टर ने मना", "डॉक्टर ने बंद")) return "SKIPPED_PER_DOCTOR";
+        if (no(t) || any(t, "bhool", "forgot", "भूल")) return "NOT_TAKEN";
+        if (yes(t) || any(t, "le li", "le liya", "kha li", "kha liya", "took", "taken", "ले ली", "ले लिया", "खा ली")) return "TAKEN_CONFIRMED";
+        return "UNABLE_TO_CONFIRM";
+    }
+
+    /** Worst answer wins: one missed medicine is enough to need follow-up. */
+    public static String overall(java.util.Collection<String> results) {
+        for (String w : List.of("NOT_TAKEN", "UNABLE_TO_CONFIRM", "UNSURE", "SKIPPED_PER_DOCTOR")) {
+            if (results.contains(w)) return w;
+        }
+        return results.isEmpty() ? "UNABLE_TO_CONFIRM" : "TAKEN_CONFIRMED";
+    }
+
+    private static String doctorAdvice(DialogueState s) {
+        return say(s, "Koi baat nahi. Doctor ne jaise bataya hai waise hi lijiye; kuch samajh na aaye to doctor ya parivaar se poochh lijiye. ",
+                "कोई बात नहीं। डॉक्टर ने जैसे बताया है वैसे ही लीजिए; कुछ समझ न आए तो डॉक्टर या परिवार से पूछ लीजिए। ",
+                "That's okay. Please take it the way your doctor advised, and check with your doctor or family if unsure. ");
+    }
 
     private Turn ai(DialogueState s, String text, boolean ended) {
         String line = text.contains("%s") ? text.formatted(s.name) : text;
