@@ -54,6 +54,7 @@ public class CallEngine {
     private final TelephonyProvider telephony;
     private final DialogueEngine dialogue;
     private final MedicationService medications;
+    private final com.carecircle.api.incidents.IncidentService incidents;
     private final JobQueue jobs;
     private final AuditService audit;
     private final JdbcClient jdbc;
@@ -64,7 +65,9 @@ public class CallEngine {
     public CallEngine(WellnessCheckinRepository checkins, CallAttemptRepository attempts, CallSessionRepository sessions,
                       ElderlyProfileRepository seniors, ConsentService consent, TelephonyProvider telephony,
                       DialogueEngine dialogue, JobQueue jobs, AuditService audit, JdbcClient jdbc, ObjectMapper json,
-                      CallProperties props, Clock clock, MedicationService medications) {
+                      CallProperties props, Clock clock, MedicationService medications,
+                      @org.springframework.context.annotation.Lazy com.carecircle.api.incidents.IncidentService incidents) {
+        this.incidents = incidents;
         this.medications = medications;
         this.checkins = checkins;
         this.attempts = attempts;
@@ -230,6 +233,7 @@ public class CallEngine {
         c.moveTo(CheckinState.UNREACHABLE, now, why);
         checkins.saveAndFlush(c);
         logUnconfirmedMedicines(c);
+        incidents.open(c.getElderlyProfileId(), "REPEATED_UNANSWERED", "MEDIUM", "CHECKIN_ENGINE", c.getId(), why, null);
         // Phase 4 replaces this with the family notification ladder. Until then the care team sees it in
         // the "needs attention" list; it is never silently dropped.
         systemAudit("CHECKIN_UNREACHABLE", c, Map.of("attempts", c.getAttemptsMade(), "lastOutcome", a.getOutcome().name()));
@@ -291,6 +295,9 @@ public class CallEngine {
                 checkins.saveAndFlush(c);
                 systemAudit("EMERGENCY_FLAGGED", c, Map.of("phrases", safety.matched(), "source", "IN_CALL_RULES"));
             }
+            // Same transaction: if the flag is saved, the incident and the family alerts are saved too.
+            incidents.open(c.getElderlyProfileId(), emergencyCategory(safety.matched()), "CRITICAL", "AI_CALL", c.getId(),
+                    "Said on the call: " + String.join(", ", safety.matched()), null);
             return new ConversationTurn(msg, false, true, safety.matched());
         }
         if (safety.level() == SafetyRules.Level.CONCERN) {
@@ -341,6 +348,10 @@ public class CallEngine {
         s.finish(summary, st.wellbeing, st.helpRequested, st.medicines, concerns.toArray(String[]::new), now);
         sessions.saveAndFlush(s);
 
+        if (st.helpRequested || st.humanRequested) {
+            incidents.open(c.getElderlyProfileId(), "EXPLICIT_HELP_REQUEST", "MEDIUM", "AI_CALL", c.getId(),
+                    st.humanRequested ? "Asked to speak to a person" : "Asked for help on the check-in call", null);
+        }
         if (c.getState() == CheckinState.EMERGENCY_FLAGGED) return; // stays flagged for humans
         boolean concern = st.helpRequested || st.humanRequested || st.optOutRequested || "POOR".equals(st.wellbeing)
                 || concerns.stream().anyMatch(x -> x.startsWith("CONCERN") || x.startsWith("MEDICINE_"));
@@ -358,6 +369,13 @@ public class CallEngine {
         if (st.optOutRequested) parts.add("asked us to stop calling");
         if (!st.unanswered.isEmpty()) parts.add("unanswered: " + String.join(", ", st.unanswered).toLowerCase());
         return String.join("; ", parts);
+    }
+
+    static String emergencyCategory(List<String> phrases) {
+        String all = String.join(" ", phrases);
+        if (all.matches(".*(gir |gir$|fell|fallen|गिर).*") || all.contains("gir")) return "REPORTED_FALL";
+        if (all.matches(".*(bachao|help me|emergency|ambulance|बचाओ|एम्बुलेंस).*")) return "EXPLICIT_HELP_REQUEST";
+        return "SEVERE_DISCOMFORT";
     }
 
     private LocalDate doseDate(WellnessCheckin c, ElderlyProfile senior) {

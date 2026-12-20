@@ -1,4 +1,14 @@
 spring:
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:true}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
   application:
     name: carecircle-api
   datasource:
@@ -36,8 +46,18 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    mail:
+      enabled: false   # email is optional; an unreachable SMTP server must not mark the API unhealthy
 
 app:
+  incidents:
+    # Minutes the family has to respond to a welfare alert before the care team takes over.
+    family-response-minutes: ${APP_INCIDENTS_FAMILY_RESPONSE_MINUTES:20}
+  notifications:
+    # Email is optional and free with any SMTP account (e.g. a Gmail app password). Empty host = not configured.
+    email-from: ${APP_NOTIFICATIONS_EMAIL_FROM:}
+    web-base-url: ${APP_NOTIFICATIONS_WEB_BASE_URL:http://localhost:3000}
   security:
     jwt-secret: ${APP_SECURITY_JWT_SECRET:}
     jwt-issuer: ${APP_SECURITY_JWT_ISSUER:carecircle-api}

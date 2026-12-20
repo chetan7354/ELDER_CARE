@@ -157,6 +157,22 @@ public class ScheduleService {
                 .param("s", seniorId).param("at", java.sql.Timestamp.from(at)).query(UUID.class).single();
     }
 
+    /**
+     * A follow-up call requested through an incident (e.g. the family asked us to call again). The caller has
+     * already checked permission. Returns the check-in id, or empty if calls aren't allowed right now.
+     */
+    @Transactional
+    public java.util.Optional<UUID> createFollowUpCheckin(UUID seniorId) {
+        ElderlyProfile p = seniors.findLive(seniorId).orElseThrow();
+        if (p.getStatus() != SeniorStatus.ACTIVE) return java.util.Optional.empty();
+        Instant at = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        int hour = at.atZone(ZoneId.of(p.getTimezone())).getHour();
+        String slot = hour < 12 ? "MORNING" : hour < 17 ? "AFTERNOON" : "EVENING";
+        if (!createCheckin(seniorId, null, slot, at)) return java.util.Optional.empty();
+        return java.util.Optional.of(jdbc.sql("select id from wellness_checkins where elderly_profile_id = :s and scheduled_for = :at")
+                .param("s", seniorId).param("at", java.sql.Timestamp.from(at)).query(UUID.class).single());
+    }
+
     private boolean jobsEnabled() {
         return jobProps.enabled();
     }
