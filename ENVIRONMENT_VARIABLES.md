@@ -35,6 +35,7 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | Variable | Required | Default | Notes |
 | --- | --- | --- | --- |
 | `BACKEND_URL` | yes (prod) | `http://localhost:8080` | Server-side only; never sent to browsers |
+| `COOKIE_SECURE` | no | secure in production | Set `false` **only** to run a production build over plain `http://localhost` (docker compose on a laptop). Never on a real deployment. |
 
 ## Tests
 | Variable | Default |
