@@ -18,6 +18,8 @@ Each test truncates all tables first, so tests are independent and order-free.
 | Date | Suite | Result |
 | --- | --- | --- |
 | 2026-12-20 | backend `mvn verify` (local, Postgres 16.x) | **69 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5, CallFlow 15, JobQueue 4, Medication 7, Incident 9, FamilyDashboard 6) |
+| 2026-12-23 | backend `mvn test` (local, Postgres 16.x) | **75 passed, 0 failed** (adds OnlineDeployment 2: per-visitor rate limit with proxy key, wrong key can't spoof IP; DeploymentConfig 4: pasted Postgres URL, public guard refuses example secrets) |
+| 2026-12-23 | browser e2e, API with `APP_PUBLIC_DEPLOYMENT=true` + proxy key, 512 MB JVM settings | **7 passed** |
 | 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
 | 2026-12-20 | Web: `npm run lint`, `npm run build` | Pass |
 | 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **7 passed** |

@@ -6,7 +6,10 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 ## API (built)
 | Variable | Required | Default | Notes |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | yes (prod) | `jdbc:postgresql://localhost:5432/eldercare` | Use `?sslmode=require` in production |
+| `DATABASE_URL` | yes (prod) | `jdbc:postgresql://localhost:5432/eldercare` | Use `?sslmode=require` in production. A provider's `postgresql://user:pass@host:port/db` string can be pasted as-is; user and password are taken from it. |
+| `APP_PUBLIC_DEPLOYMENT` | yes on any internet-facing server | `false` | `true` refuses to start with passwords/secrets printed in this repo |
+| `APP_SECURITY_BFF_PROXY_KEY` | online deployments | empty | 32+ random characters, same as the web app's `BFF_PROXY_KEY`. Lets the web app pass each visitor's IP for rate limiting. |
+| `JAVA_OPTS` | no | `-XX:MaxRAMPercentage=75` | JVM flags for the Docker image (see `render.yaml` for 512 MB settings) |
 | `DATABASE_USERNAME` | yes | `eldercare` | App role must not own the schema in prod (see DEPLOYMENT.md) |
 | `DATABASE_PASSWORD` | yes | — | Secret |
 | `DATABASE_POOL_SIZE` | no | `10` | |
@@ -41,6 +44,8 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | Variable | Required | Default | Notes |
 | --- | --- | --- | --- |
 | `BACKEND_URL` | yes (prod) | `http://localhost:8080` | Server-side only; never sent to browsers |
+| `BFF_PROXY_KEY` | online deployments | empty | Same value as the API's `APP_SECURITY_BFF_PROXY_KEY` |
+| `NEXT_PUBLIC_TEST_SITE` | no | empty | `true` shows the "test version" banner on every page (set at build time) |
 | `COOKIE_SECURE` | no | secure in production | Set `false` **only** to run a production build over plain `http://localhost` (docker compose on a laptop). Never on a real deployment. |
 
 ## Tests

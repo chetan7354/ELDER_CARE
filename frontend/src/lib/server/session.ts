@@ -78,10 +78,30 @@ export function csrfOk(req: Request): boolean {
   }
 }
 
+// Shared secret between this web server and the API. When set (online deployments), we pass the
+// visitor's IP so the API rate-limits each visitor separately instead of treating every visitor as
+// "the web server". The API only trusts the IP header when this key matches.
+const PROXY_KEY = process.env.BFF_PROXY_KEY ?? "";
+
+/** Visitor IP as set by the hosting edge (Vercel overwrites x-forwarded-for, so it can't be spoofed there). */
+function visitorIp(req: Request): string | null {
+  const real = req.headers.get("x-real-ip");
+  const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = (real ?? fwd ?? "").trim();
+  return /^[0-9a-fA-F:.]{2,45}$/.test(ip) ? ip : null;
+}
+
 export function forwardHeaders(req: Request, access?: string): HeadersInit {
   const h: Record<string, string> = { "Content-Type": "application/json" };
   if (access) h["Authorization"] = `Bearer ${access}`;
   const rid = req.headers.get("x-request-id");
   if (rid) h["X-Request-Id"] = rid;
+  if (PROXY_KEY) {
+    const ip = visitorIp(req);
+    if (ip) {
+      h["X-CareCircle-Proxy-Key"] = PROXY_KEY;
+      h["X-CareCircle-Client-Ip"] = ip;
+    }
+  }
   return h;
 }

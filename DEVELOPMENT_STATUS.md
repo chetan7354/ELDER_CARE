@@ -56,6 +56,8 @@ Last updated: 2026-12-20
   - Notifications: in-app inbox; optional email over any SMTP account (a free Gmail app password works), sent by a retried job; marked "not set up" when no account is configured and "sent" only when the provider accepted it. Alert text has no health details. Delivery status per person is shown on the incident.
   - Family dashboard: per parent, a status built only from evidence: confirmed okay by a person / check-in completed / not yet contacted today / unable to verify / help requested / possible emergency / check-ins not running. Plus today's counts and timeline.
 
+- **Free online test site** (config only, not yet deployed by the owner): `render.yaml` (API on Render free), Vercel for the web app, Supabase free Postgres, UptimeRobot keep-awake ping; public-deployment guard refuses example secrets; per-visitor rate limiting via shared proxy key; "test version" banner. Steps in [DEPLOYMENT.md](DEPLOYMENT.md#free-online-test-site-render--supabase--vercel).
+
 ## Deferred from Phase 2 (blocked or later)
 - Phone OTP login (blocked on DLT-registered SMS provider).
 - Email delivery of invitations (blocked on email provider; inviter shares link for now).
@@ -80,7 +82,7 @@ Last updated: 2026-12-20
 See [docs/IMPLEMENTATION_PLAN.md §3](docs/IMPLEMENTATION_PLAN.md). Most urgent to start now because approvals take weeks: **Exotel business KYC + ExoPhone**, **DLT registration**, **Meta Business verification for WhatsApp**.
 
 ## Test results
-69/69 backend integration tests and 7/7 browser end-to-end tests passing on 2026-12-20. Details in [TESTING.md](TESTING.md).
+75/75 backend tests and 7/7 browser end-to-end tests passing on 2026-12-23 (browser tests also run with the online settings: proxy key + public-deployment guard). Details in [TESTING.md](TESTING.md).
 
 ## Next implementation tasks
 1. Medicine reminders as push/SMS between calls (needs a notification channel, Phase 4) and day-of-week schedules for medicines (daily only today).

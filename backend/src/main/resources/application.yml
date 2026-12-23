@@ -51,6 +51,8 @@ management:
       enabled: false   # email is optional; an unreachable SMTP server must not mark the API unhealthy
 
 app:
+  # true on any server reachable from the internet: refuses example passwords/secrets at startup.
+  public-deployment: ${APP_PUBLIC_DEPLOYMENT:false}
   incidents:
     # Minutes the family has to respond to a welfare alert before the care team takes over.
     family-response-minutes: ${APP_INCIDENTS_FAMILY_RESPONSE_MINUTES:20}
@@ -60,6 +62,8 @@ app:
     web-base-url: ${APP_NOTIFICATIONS_WEB_BASE_URL:http://localhost:3000}
   security:
     jwt-secret: ${APP_SECURITY_JWT_SECRET:}
+    # Shared with the web app (BFF_PROXY_KEY) so it may pass each visitor's IP for rate limiting.
+    bff-proxy-key: ${APP_SECURITY_BFF_PROXY_KEY:}
     jwt-issuer: ${APP_SECURITY_JWT_ISSUER:carecircle-api}
     access-token-minutes: ${APP_SECURITY_ACCESS_TOKEN_MINUTES:15}
     refresh-token-days: ${APP_SECURITY_REFRESH_TOKEN_DAYS:30}
