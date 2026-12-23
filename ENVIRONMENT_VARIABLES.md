@@ -7,6 +7,7 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | Variable | Required | Default | Notes |
 | --- | --- | --- | --- |
 | `DATABASE_URL` | yes (prod) | `jdbc:postgresql://localhost:5432/eldercare` | Use `?sslmode=require` in production. A provider's `postgresql://user:pass@host:port/db` string can be pasted as-is; user and password are taken from it. |
+| `APP_BOOTSTRAP_ADMIN_RESET_PASSWORD` | recovery only | `false` | `true` + the admin's email/password above: on the next start the existing ADMIN with that email gets that password, lockout cleared, sessions revoked, audited. Set back to `false` afterwards. Trailing line breaks in the password are ignored. |
 | `APP_PUBLIC_DEPLOYMENT` | yes on any internet-facing server | `false` | `true` refuses to start with passwords/secrets printed in this repo |
 | `APP_SECURITY_BFF_PROXY_KEY` | online deployments | empty | 32+ random characters, same as the web app's `BFF_PROXY_KEY`. Lets the web app pass each visitor's IP for rate limiting. |
 | `JAVA_OPTS` | no | `-XX:MaxRAMPercentage=75` | JVM flags for the Docker image (see `render.yaml` for 512 MB settings) |
