@@ -1,0 +1,40 @@
+# Free online TEST deployment of the API on Render (https://render.com/docs/blueprint-spec).
+# Render → New → Blueprint → pick this repo. It asks for the values marked sync: false.
+# The website runs on Vercel and the database on Supabase; see DEPLOYMENT.md "Free online test site".
+services:
+  - type: web
+    name: carecircle-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health/liveness
+    autoDeploy: true
+    branch: main
+    envVars:
+      - key: APP_PUBLIC_DEPLOYMENT
+        value: "true"
+      # Paste the Supabase "Session pooler" connection string (postgresql://...). Password included.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_POOL_SIZE
+        value: "5"
+      - key: APP_SECURITY_JWT_SECRET
+        generateValue: true
+      # Must be the same value as BFF_PROXY_KEY on Vercel (any random 40+ characters).
+      - key: APP_SECURITY_BFF_PROXY_KEY
+        sync: false
+      - key: APP_BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      # Your own password (10+ characters). The example passwords from this repo are refused here.
+      - key: APP_BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      # Your Vercel address, e.g. https://elder-care.vercel.app (used in alert email links).
+      - key: APP_NOTIFICATIONS_WEB_BASE_URL
+        sync: false
+      - key: APP_PROVIDERS_TELEPHONY
+        value: simulator
+      # Free instance has 512 MB: keep the JVM small.
+      - key: JAVA_OPTS
+        value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m -XX:MaxMetaspaceSize=160m"

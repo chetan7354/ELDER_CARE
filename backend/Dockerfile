@@ -11,4 +11,6 @@ WORKDIR /app
 COPY --from=build /src/target/api-*.jar app.jar
 USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+# JAVA_OPTS lets small hosts (e.g. a 512 MB free instance) tune memory without rebuilding.
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

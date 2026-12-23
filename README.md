@@ -70,6 +70,10 @@ for one boot, then remove them.
 Admin login: the `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD` from your `.env`
 (default `admin@care.local` / `Pick-A-Local-Pass-42`).
 
+## Free online test site
+
+A public test copy that redeploys on every merge to `main` (Render + Supabase + Vercel, all free). Setup steps and limits: [DEPLOYMENT.md](DEPLOYMENT.md#free-online-test-site-render--supabase--vercel).
+
 ## Try it for free (no vendor accounts needed)
 Everything runs locally with a **phone simulator** instead of a real phone line. No calls, SMS or
 paid APIs are used, and every simulated result is labelled as such.

@@ -11,6 +11,55 @@ Status: **plan**. Nothing is deployed. Local dev uses `docker-compose.yml`.
 - Edge: ALB with TLS 1.2+, HSTS, AWS WAF (rate rules on `/api/v1/auth/*`).
 - Observability: CloudWatch logs (JSON), Prometheus/Grafana or CloudWatch metrics, Sentry, external heartbeat monitor (Phase 4).
 
+## Free online test site (Render + Supabase + Vercel)
+
+A public test copy that rebuilds itself every time `main` changes. **For testing only**: simulated
+calls, free tiers with no uptime guarantee, and a banner on every page asking visitors not to enter real
+health information. Free-tier limits below were checked on 2026-12-23; re-check before relying on them.
+
+| Piece | Host (free) | Why this one | Limits that matter |
+|---|---|---|---|
+| Database | Supabase Free, Singapore | Always on; no monthly compute-hour cap | 500 MB; project pauses after 7 days with no activity |
+| API (`backend/`) | Render Free web service, Singapore, from `render.yaml` | Runs our Docker image, auto-deploys `main` | 512 MB RAM; **sleeps after 15 min without HTTP traffic**; 750 instance-hours/month per workspace |
+| Website (`frontend/`) | Vercel Hobby, region `sin1` | Native Next.js, auto-deploys `main` | Hobby is for non-commercial use: move to a paid plan before charging customers |
+| Keep-awake ping | UptimeRobot Free, every 5 min | Stops the API from sleeping | — |
+
+Why not Neon for the database: its free plan has 100 compute-hours/month and the job runner checks the
+database every second, so the database would never scale to zero and the hours would run out mid-month.
+
+**Timers and sleeping.** Check-in calls, retries and the 20-minute family deadline are rows in the `jobs`
+table, so nothing is lost if the API sleeps, but they run late (when it wakes). The 5-minute ping to
+`/actuator/health/liveness` keeps it awake; one always-on service uses about 744 of the 750 free hours.
+The ping does not touch the database.
+
+**Secrets.** `APP_PUBLIC_DEPLOYMENT=true` makes the API refuse to start with any password or secret that
+is printed in this repo (`PublicDeploymentGuard`). Render generates `APP_SECURITY_JWT_SECRET`. The admin
+password and `BFF_PROXY_KEY` are typed only into the hosts' dashboards.
+
+**Per-visitor rate limiting.** The website calls the API from its own server, so the API would otherwise
+see one IP for everybody. With the same random value in `BFF_PROXY_KEY` (Vercel) and
+`APP_SECURITY_BFF_PROXY_KEY` (Render), the website passes each visitor's IP and the API trusts it only
+when the key matches (`TrustedProxyClientIpFilter`).
+
+### Steps (one-time, about 30 minutes)
+
+1. **Supabase**: sign in with GitHub → New project → region *Southeast Asia (Singapore)* → set a database
+   password → Create. Then *Connect* → **Session pooler** → copy the `postgresql://…` string and put your
+   database password in place of `[YOUR-PASSWORD]`. (Session pooler, not Direct: Render has no IPv6.)
+2. **Make a proxy key**: any 40+ random characters (e.g. from a password manager). You need it twice.
+3. **Render**: sign in with GitHub → New → **Blueprint** → choose this repo → it reads `render.yaml` and asks for:
+   `DATABASE_URL` (step 1), `APP_SECURITY_BFF_PROXY_KEY` (step 2), `APP_BOOTSTRAP_ADMIN_EMAIL`,
+   `APP_BOOTSTRAP_ADMIN_PASSWORD` (your own, 10+ characters), `APP_NOTIFICATIONS_WEB_BASE_URL` (fill after
+   step 4; anything for now). Apply. First build takes ~10 min. Note the URL, e.g. `https://carecircle-api.onrender.com`.
+4. **Vercel**: sign in with GitHub → Add New → Project → import this repo → **Root Directory: `frontend`** →
+   Environment Variables: `BACKEND_URL` = Render URL from step 3, `BFF_PROXY_KEY` = step 2,
+   `NEXT_PUBLIC_TEST_SITE` = `true` → Deploy. Put the resulting `https://….vercel.app` into Render's
+   `APP_NOTIFICATIONS_WEB_BASE_URL`.
+5. **UptimeRobot**: New monitor → HTTP(s) → URL `https://<render-url>/actuator/health/liveness` → every 5 minutes.
+6. Open the Vercel URL and sign in with the admin email/password from step 3.
+
+After this, every merge to `main` redeploys both automatically.
+
 ## Database roles
 - `eldercare_owner` runs Flyway migrations (CI/CD step or app start with a separate datasource).
 - `eldercare_app` used by the API: DML only; `REVOKE UPDATE, DELETE ON audit_logs, consent_records FROM eldercare_app` (append-only tables).
