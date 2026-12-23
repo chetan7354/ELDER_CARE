@@ -22,7 +22,7 @@ health information. Free-tier limits below were checked on 2026-12-23; re-check 
 | Database | Supabase Free, Singapore | Always on; no monthly compute-hour cap | 500 MB; project pauses after 7 days with no activity |
 | API (`backend/`) | Render Free web service, Singapore, from `render.yaml` | Runs our Docker image, auto-deploys `main` | 512 MB RAM; **sleeps after 15 min without HTTP traffic**; 750 instance-hours/month per workspace |
 | Website (`frontend/`) | Vercel Hobby, region `sin1` | Native Next.js, auto-deploys `main` | Hobby is for non-commercial use: move to a paid plan before charging customers |
-| Keep-awake ping | UptimeRobot Free, every 5 min | Stops the API from sleeping | — |
+| Keep-awake ping | GitHub Actions `keep-awake.yml` (built in), plus optionally UptimeRobot Free every 5 min | Stops the API from sleeping | GitHub may delay scheduled runs; UptimeRobot is more punctual |
 
 Why not Neon for the database: its free plan has 100 compute-hours/month and the job runner checks the
 database every second, so the database would never scale to zero and the hours would run out mid-month.

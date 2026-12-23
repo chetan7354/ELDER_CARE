@@ -1,0 +1,28 @@
+# Keeps the free Render API from sleeping (it sleeps after 15 min without HTTP traffic, and check-in
+# timers then run late). GitHub may start scheduled runs several minutes late, so each run pings
+# three times, 4 minutes apart, which covers the gaps between runs.
+# Uses the liveness probe, which does not touch the database.
+name: keep-awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: keep-awake
+  cancel-in-progress: false
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Override with a repository variable if the API address changes.
+      API_URL: ${{ vars.LIVE_API_URL || 'https://carecircle-api-f9i4.onrender.com' }}
+    steps:
+      - name: Ping the API
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 180 "$API_URL/actuator/health/liveness" || true)
+            echo "$(date -u +%H:%M:%S) liveness: $code"
+            [ "$i" -lt 3 ] && sleep 240
+          done

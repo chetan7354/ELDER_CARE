@@ -67,6 +67,13 @@ public class User {
         }
     }
 
+    /** Operator recovery: new password and lockout cleared. Caller revokes sessions and audits. */
+    public void resetPassword(String newHash) {
+        this.passwordHash = newHash;
+        this.failedLoginCount = 0;
+        this.lockedUntil = null;
+    }
+
     public void recordSuccessfulLogin(Instant now) {
         failedLoginCount = 0;
         lockedUntil = null;

@@ -87,3 +87,5 @@ app:
   bootstrap-admin:
     email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
     password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
+    # Recovery: true resets the existing admin's password to the value above on next start.
+    reset-password: ${APP_BOOTSTRAP_ADMIN_RESET_PASSWORD:false}
