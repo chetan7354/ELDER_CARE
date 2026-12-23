@@ -28,6 +28,22 @@ class DeploymentConfigTest {
     }
 
     @Test
+    void unencodedSpecialCharactersInThePasswordWork() {
+        Map<String, Object> p = PostgresUrlEnvironmentPostProcessor.convert(
+                "postgresql://postgres.abcd:Ab@1#x/y?z+w%@aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require");
+        assertThat(p).containsEntry("spring.datasource.url",
+                        "jdbc:postgresql://aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require")
+                .containsEntry("spring.datasource.username", "postgres.abcd")
+                .containsEntry("spring.datasource.password", "Ab@1#x/y?z+w%");
+    }
+
+    @Test
+    void placeholderLeftInOrMissingHostFailsWithAClearMessage() {
+        assertThatThrownBy(() -> PostgresUrlEnvironmentPostProcessor.convert("postgresql://u:p@/postgres"))
+                .hasMessageContaining("DATABASE_URL has no valid host");
+    }
+
+    @Test
     void publicServerRefusesPasswordsPrintedInTheRepository() {
         assertThatThrownBy(() -> new PublicDeploymentGuard(true, "Pick-A-Local-Pass-42", GOOD_JWT, ""))
                 .hasMessageContaining("APP_BOOTSTRAP_ADMIN_PASSWORD");
