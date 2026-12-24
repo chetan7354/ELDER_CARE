@@ -5,7 +5,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.carecircle.api.identity.Role;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
@@ -68,6 +75,43 @@ class AuthIntegrationTest extends IntegrationTestBase {
                         .content(json.writeValueAsString(Map.of("identifier", "priya@example.com", "password", PASSWORD))))
                 .andExpect(status().isLocked());
         assertThat(auditCount("LOGIN_FAILED")).isEqualTo(5);
+    }
+
+    /**
+     * Sign-ins queued while the free server wakes up arrive together. They used to update the same
+     * user row with optimistic locking, so all but one failed at commit with a 500.
+     */
+    @Test
+    void simultaneousSignInsNeverFailWithServerError() throws Exception {
+        registerFamily("Asha", "asha@example.com");
+        int n = 6;
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(n);
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                String password = i % 2 == 0 ? PASSWORD : "wrong-password-1";
+                Callable<Integer> attempt = () -> {
+                    start.await();
+                    return mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                                    .content(json.writeValueAsString(Map.of("identifier", "asha@example.com", "password", password))))
+                            .andReturn().getResponse().getStatus();
+                };
+                results.add(pool.submit(attempt));
+            }
+            start.countDown();
+            int ok = 0;
+            for (Future<Integer> f : results) {
+                int status = f.get();
+                assertThat(status).isIn(200, 401);
+                if (status == 200) ok++;
+            }
+            assertThat(ok).isEqualTo(n / 2);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(jdbc.queryForObject("select count(*) from users where email = 'asha@example.com' and locked_until is null",
+                Integer.class)).isEqualTo(1);
     }
 
     @Test

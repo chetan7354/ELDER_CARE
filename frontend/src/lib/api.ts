@@ -74,6 +74,12 @@ async function request<T>(url: string, method: string, body?: unknown): Promise<
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
+    // 502/503/504 with no API body = the server did not answer in time (the free test server
+    // takes about 2 minutes to wake up). Say so instead of a vague error.
+    if (!data?.message && (res.status === 502 || res.status === 503 || res.status === 504)) {
+      throw new ApiError(res.status, "SERVER_STARTING",
+          "The server is starting up. Please wait a minute and try again.");
+    }
     throw new ApiError(res.status, data?.code ?? "ERROR", data?.message ?? "Something went wrong", data?.fieldErrors ?? []);
   }
   return data as T;
