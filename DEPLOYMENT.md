@@ -67,6 +67,19 @@ when the key matches (`TrustedProxyClientIpFilter`).
    (Optional backup) **UptimeRobot**: New monitor → HTTP(s) → URL `https://<render-url>/actuator/health/liveness` → every 5 minutes.
 6. Open the Vercel URL and sign in with the admin email/password from step 3.
 
+### Turn on email (password reset + family alerts) — free
+
+Render's free plan **blocks outbound SMTP** (ports 25/465/587, since Sept 2025), so Gmail SMTP times out there.
+Use Brevo, which sends over HTTPS:
+
+1. Sign up at brevo.com (free plan, no card).
+2. **Senders, domains & dedicated IPs → Senders → Add a sender**: your email address. Click the link Brevo emails you to verify it.
+3. **SMTP & API → API keys → Generate a new API key** (name it CareCircle) and copy it.
+4. Render → carecircle-api → Environment: add `BREVO_API_KEY` = that key, and set `APP_NOTIFICATIONS_EMAIL_FROM` = the sender you verified. Save.
+5. The SMTP_* variables can stay or be deleted; Brevo is used whenever `BREVO_API_KEY` is set.
+
+If an email still doesn't arrive, Render → Logs shows `Password reset email failed: Brevo rejected the email: HTTP …` with Brevo's reason (for example an unverified sender).
+
 After this, every merge to `main` redeploys both automatically.
 
 ## Database roles

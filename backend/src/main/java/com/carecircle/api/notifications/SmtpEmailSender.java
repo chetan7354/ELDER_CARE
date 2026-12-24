@@ -9,9 +9,10 @@ import org.springframework.stereotype.Component;
 /**
  * Any SMTP server works (a free Gmail account with an app password is enough for testing).
  * Configured only when SMTP_HOST and APP_NOTIFICATIONS_EMAIL_FROM are both set.
+ * Note: some hosts (e.g. Render's free plan) block outbound SMTP ports; use {@link BrevoEmailSender} there.
  */
 @Component
-public class SmtpEmailSender implements EmailSender {
+class SmtpEmailSender implements EmailTransport {
     private final ObjectProvider<JavaMailSender> mail;
     private final String host;
     private final NotificationProperties props;
@@ -20,6 +21,11 @@ public class SmtpEmailSender implements EmailSender {
         this.mail = mail;
         this.host = host;
         this.props = props;
+    }
+
+    @Override
+    public String name() {
+        return "smtp";
     }
 
     @Override
