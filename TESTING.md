@@ -22,6 +22,8 @@ Each test truncates all tables first, so tests are independent and order-free.
 | 2026-12-23 | browser e2e, API with `APP_PUBLIC_DEPLOYMENT=true` + proxy key, 512 MB JVM settings | **7 passed** |
 | 2026-12-24 | backend `mvn test` (local, Postgres 16.x) | **98 passed, 0 failed** (adds Geo 6: haversine, geohash, cover completeness on random points, heap = full sort; Dispatch 12: nearest-first filters, timeout → next, decline → next, accept/arrive/safe closes, two accepts at once → one wins, wrong address, nobody at the door → critical, nobody nearby, rounds exhausted, no consent / no location, family confirms → offers cancelled, access rules; Auth concurrent sign-ins) |
 | 2026-12-24 | browser e2e (Chrome) | **8 passed** (adds the responder flow) |
+| 2026-12-25 | backend `mvn test` | **107 passed, 0 failed** (adds PasswordReset 8: reset by emailed link ends old sessions, unknown email gets the same answer and no email, single use, 30-min expiry, newer link retires older, weak password keeps link usable, reset clears lockout, no provider → nothing sent, per-email rate limit) |
+| 2026-12-25 | browser e2e (Chrome) | **9 passed** (adds forgot password: link on sign in, honest "email not set up" note, link required, invalid link refused) |
 | 2026-12-24 | Start-up time, one CPU core, same jar and DB | fat jar 12.9–14.2 s → unpacked + class-data sharing + quick compiler **4.3 s** |
 | 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
 | 2026-12-20 | Web: `npm run lint`, `npm run build` | Pass |

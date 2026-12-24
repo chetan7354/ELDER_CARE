@@ -100,6 +100,12 @@ export const auth = {
     request<{ user: User }>("/bff/auth/register", "POST", { fullName, email, password }),
   registerResponder: (b: { fullName: string; email: string; phone: string; password: string; city: string }) =>
     request<{ user: User }>("/bff/auth/register-responder", "POST", b),
+  requestPasswordReset: (email: string) =>
+    request<{ message: string }>("/bff/auth/password-reset-request", "POST", { email }),
+  confirmPasswordReset: (token: string, newPassword: string) =>
+    request<void>("/bff/auth/password-reset-confirm", "POST", { token, newPassword }),
+  passwordResetAvailability: () =>
+    request<{ emailAvailable: boolean | null }>("/bff/auth/password-reset-availability", "GET"),
   logout: () => request<void>("/bff/auth/logout", "POST", {}),
   session: () => request<{ user: User | null }>("/bff/auth/session", "POST", {}),
 };

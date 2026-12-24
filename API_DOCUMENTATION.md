@@ -125,6 +125,13 @@ States: `SCHEDULED, CALLING, IN_CONVERSATION, RETRY_WAIT, COMPLETED, COMPLETED_W
 | POST | `/simulator/checkins/{checkinId}/fast-forward` | Run this check-in's waiting retry/timeout jobs now |
 | PUT | `/simulator/outage` | `{down: true/false}` — simulate the telephony provider being down |
 
+## Forgot password
+| Method | Path | Who | Notes |
+| --- | --- | --- | --- |
+| POST | `/auth/password-reset/request` | public (rate-limited: 10/IP/h, 3/email/h) | `{email}` → always 202 with the same message, whether or not the account exists. Sends a link `…/reset-password#token=…` valid 30 min, if email is configured. |
+| POST | `/auth/password-reset/confirm` | public (rate-limited) | `{token, newPassword}` → 204. Single use; a newer request retires older links; ends every session; clears lockout. 400 `RESET_LINK_INVALID` / `WEAK_PASSWORD`. |
+| GET | `/auth/password-reset/availability` | public | `{emailAvailable}`: lets the page say honestly when no email can be sent. |
+
 ## Responders and welfare-visit dispatch (Phase 5a)
 | Method | Path | Who | Notes |
 | --- | --- | --- | --- |

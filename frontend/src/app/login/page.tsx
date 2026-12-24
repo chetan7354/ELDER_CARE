@@ -44,6 +44,7 @@ function LoginForm() {
           onChange={(e) => setIdentifier(e.target.value)} />
         <Input label="Password" type="password" autoComplete="current-password" required value={password}
           onChange={(e) => setPassword(e.target.value)} />
+        <p className="-mt-1 text-right"><Link className="text-teal-800 underline" href="/forgot-password">Forgot password?</Link></p>
         <Button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
         <p className="text-slate-700">New here? <Link className="text-teal-800 underline" href={`/register${params.get("next") ? `?next=${encodeURIComponent(params.get("next")!)}` : ""}`}>Create a family account</Link></p>
       </form>

@@ -59,6 +59,7 @@ Last updated: 2026-12-24
 - **Free online test site** (config only, not yet deployed by the owner): `render.yaml` (API on Render free), Vercel for the web app, Supabase free Postgres, UptimeRobot keep-awake ping; public-deployment guard refuses example secrets; per-visitor rate limiting via shared proxy key; "test version" banner. Steps in [DEPLOYMENT.md](DEPLOYMENT.md#free-online-test-site-render--supabase--vercel).
 
 - **Nearest-responder dispatch (Phase 5a)**: when the family asks for a check, or the family doesn't respond to an unreachable alert, the system finds the nearest verified, on-duty responders with a fresh location (geohash cells + exact haversine distance + k-nearest heap), offers the visit in rounds (1 person, 2 for critical) with a timeout, and the first to accept gets it (database-enforced). The address is shown only after accepting. Outcomes: safe → alert closes; needs help → high; nobody at the door or emergency services called → critical for the care team; wrong address → care team fixes it and searches again. Nobody nearby or all rounds used → care team. Responders are always shown as welfare visitors, never medical help, with "call 112 first".
+- **Forgot password**: link on the sign-in page; reset link by email (single use, 30 minutes, only its hash stored, same answer whether or not the account exists, signs out everywhere). Needs an email provider: on a site without one, the page says so instead of pretending to send.
 - **Faster start-up**: backend image unpacks the jar, ships a class-data-sharing archive and uses the quick compiler: 13.5 s → 4.3 s on one CPU core in a local test.
 
 ## Deferred from Phase 2 (blocked or later)
@@ -67,6 +68,7 @@ Last updated: 2026-12-24
 - Senior app login (`users.role = SENIOR` linked to `elderly_profiles.user_id`) — needed for Module G.
 
 ## Known issues / limitations
+- Password reset is by email only (no SMS OTP until DLT registration). Accounts registered by phone only can't reset themselves yet. Reset emails are sent once; if the provider fails, the person asks again (the token is deliberately never stored for retries).
 - Rate limiter is in-memory: correct for one API instance only. Move to Redis before scaling out.
 - No MFA for staff yet (required before production).
 - Health profile and access notes are not column-encrypted yet (storage-level encryption only).
@@ -88,7 +90,7 @@ Last updated: 2026-12-24
 See [docs/IMPLEMENTATION_PLAN.md §3](docs/IMPLEMENTATION_PLAN.md). Most urgent to start now because approvals take weeks: **Exotel business KYC + ExoPhone**, **DLT registration**, **Meta Business verification for WhatsApp**.
 
 ## Test results
-98/98 backend tests and 8/8 browser end-to-end tests passing on 2026-12-24 (browser tests also run with the online settings: proxy key + public-deployment guard). Details in [TESTING.md](TESTING.md).
+107/107 backend tests and 9/9 browser end-to-end tests passing on 2026-12-25 (browser tests also run with the online settings: proxy key + public-deployment guard). Details in [TESTING.md](TESTING.md).
 
 ## Next implementation tasks
 1. Medicine reminders as push/SMS between calls (needs a notification channel, Phase 4) and day-of-week schedules for medicines (daily only today).

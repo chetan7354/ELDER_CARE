@@ -140,6 +140,10 @@ Append-only timeline: `id, incident_id, occurred_at, actor_type, actor_id, event
 ### jobs / dead_letter_jobs
 See ARCHITECTURE §5.
 
+## Password reset (built — V6)
+
+- **password_reset_tokens**: `id, user_id, token_hash (SHA-256, unique), expires_at (30 min), used_at, retired_at, requested_ip, created_at`. The token itself is never stored: it exists only in the email. Partial index on open tokens per user.
+
 ## Responders & welfare-visit dispatch (Phase 5a, built — V5)
 
 - **responders**: `id, user_id unique → users, phone_e164, city, verification_status (PENDING/VERIFIED/SUSPENDED/REJECTED), verification_note, verified_by, verified_at, service_radius_km (0.5–25, default 5), available bool, latitude, longitude, geohash (8 chars), location_accuracy_m, location_updated_at, version, timestamps`. Check: the location columns are all set or all null. Location comes only from the responder's own phone and always carries its time.
