@@ -19,6 +19,14 @@ public final class AuthDtos {
             @NotBlank @Size(max = 128) String password,
             @Pattern(regexp = "en|hi") String preferredLanguage) {}
 
+    /** Responder sign-up. Phone is required: the care team must be able to call a responder on a visit. */
+    public record RegisterResponderRequest(
+            @NotBlank @Size(max = 200) String fullName,
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Pattern(regexp = Phone.E164, message = "must be in international format, e.g. +919876543210") String phone,
+            @NotBlank @Size(max = 128) String password,
+            @NotBlank @Size(max = 100) String city) {}
+
     public record LoginRequest(@NotBlank @Size(max = 254) String identifier, @NotBlank @Size(max = 128) String password) {}
 
     public record RefreshRequest(@NotBlank @Size(max = 200) String refreshToken) {}

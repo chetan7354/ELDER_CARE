@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: 2026-12-20
+Last updated: 2026-12-24
 
 ## Phase overview
 | Phase | Status |
@@ -9,7 +9,7 @@ Last updated: 2026-12-20
 | 2 — Identity & care core | **Done** (API + web, unit/integration + browser end-to-end tests) |
 | 3 — Calling & medication | **In progress**: 3a (check-ins, retries, simulator) and 3b (medicines) done. Remaining: real telephony/STT/TTS/LLM adapters (need credentials; free trial paths first). |
 | 4 — Escalation, notifications, family dashboard, incidents | **In progress**: 4a done (incidents, escalation ladder, in-app + optional email alerts, family dashboard, care-team console). Next: SMS/WhatsApp/push channels, automated family call, configurable rules per senior. |
-| 5 — Responders & marketplace | Not started |
+| 5 — Responders & marketplace | **In progress**: 5a done (verified responders, nearest-first welfare-visit dispatch, visit outcomes). Next: documents/background check upload, paid service requests (marketplace), ratings. |
 | 6 — Admin dashboard, subscriptions, payments | Not started |
 | 7 — Hardening & launch readiness | Not started |
 
@@ -58,6 +58,9 @@ Last updated: 2026-12-20
 
 - **Free online test site** (config only, not yet deployed by the owner): `render.yaml` (API on Render free), Vercel for the web app, Supabase free Postgres, UptimeRobot keep-awake ping; public-deployment guard refuses example secrets; per-visitor rate limiting via shared proxy key; "test version" banner. Steps in [DEPLOYMENT.md](DEPLOYMENT.md#free-online-test-site-render--supabase--vercel).
 
+- **Nearest-responder dispatch (Phase 5a)**: when the family asks for a check, or the family doesn't respond to an unreachable alert, the system finds the nearest verified, on-duty responders with a fresh location (geohash cells + exact haversine distance + k-nearest heap), offers the visit in rounds (1 person, 2 for critical) with a timeout, and the first to accept gets it (database-enforced). The address is shown only after accepting. Outcomes: safe → alert closes; needs help → high; nobody at the door or emergency services called → critical for the care team; wrong address → care team fixes it and searches again. Nobody nearby or all rounds used → care team. Responders are always shown as welfare visitors, never medical help, with "call 112 first".
+- **Faster start-up**: backend image unpacks the jar, ships a class-data-sharing archive and uses the quick compiler: 13.5 s → 4.3 s on one CPU core in a local test.
+
 ## Deferred from Phase 2 (blocked or later)
 - Phone OTP login (blocked on DLT-registered SMS provider).
 - Email delivery of invitations (blocked on email provider; inviter shares link for now).
@@ -75,14 +78,17 @@ Last updated: 2026-12-20
 - Scripted dialogue understands a fixed set of Hindi/Hinglish/English phrases; free-form answers it doesn't recognise are recorded as "unable to confirm" / unanswered, not guessed.
 - Medicine dose dates use India time (Asia/Kolkata) for history and family entries.
 - Email alerts are tested with a fake provider (sent / failed-then-retried / not configured); not yet tried against a real SMTP server.
-- Responder dispatch for "send someone" is manual by the care team until Phase 5.
+- Responder identity documents and background checks are recorded by the care team as a note; no document upload or vendor check yet. The responder can't verify the senior's identity at the door through the app yet (no OTP).
+- Responder location is shared by tapping a button, not tracked live in the background (no fake live location). Arrival estimates are straight-line distance at 15 km/h and are labelled as estimates.
+- Responders get in-app and optional email notifications only; no push/SMS yet, so a responder must have the page open to see an offer quickly.
+- The nearest search runs a SQL query on geohash-prefix indexes; fine up to tens of thousands of responders per city. Move to PostGIS or Redis GEO beyond that.
 - Staff list of seniors is capped at the 200 most recent (no search/pagination yet).
 
 ## Integration requirements (nothing configured yet)
 See [docs/IMPLEMENTATION_PLAN.md §3](docs/IMPLEMENTATION_PLAN.md). Most urgent to start now because approvals take weeks: **Exotel business KYC + ExoPhone**, **DLT registration**, **Meta Business verification for WhatsApp**.
 
 ## Test results
-75/75 backend tests and 7/7 browser end-to-end tests passing on 2026-12-23 (browser tests also run with the online settings: proxy key + public-deployment guard). Details in [TESTING.md](TESTING.md).
+98/98 backend tests and 8/8 browser end-to-end tests passing on 2026-12-24 (browser tests also run with the online settings: proxy key + public-deployment guard). Details in [TESTING.md](TESTING.md).
 
 ## Next implementation tasks
 1. Medicine reminders as push/SMS between calls (needs a notification channel, Phase 4) and day-of-week schedules for medicines (daily only today).

@@ -80,6 +80,7 @@ jobs:
           DATABASE_URL=jdbc:postgresql://localhost:5432/eldercare DATABASE_PASSWORD=eldercare \
           APP_SECURITY_JWT_SECRET="$(openssl rand -base64 48)" \
           APP_BOOTSTRAP_ADMIN_EMAIL=$E2E_ADMIN_EMAIL APP_BOOTSTRAP_ADMIN_PASSWORD=$E2E_ADMIN_PASSWORD \
+          APP_SECURITY_REGISTRATIONS_PER_IP_PER_HOUR=100 \
           nohup java -jar target/api-*.jar > api.log 2>&1 &
       - name: Start web
         working-directory: frontend

@@ -4,6 +4,7 @@ import com.carecircle.api.identity.AuthDtos.LoginRequest;
 import com.carecircle.api.identity.AuthDtos.MeResponse;
 import com.carecircle.api.identity.AuthDtos.RefreshRequest;
 import com.carecircle.api.identity.AuthDtos.RegisterRequest;
+import com.carecircle.api.identity.AuthDtos.RegisterResponderRequest;
 import com.carecircle.api.identity.AuthDtos.TokenResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,12 @@ public class AuthController {
     public AuthController(AuthService auth, CurrentUserService current) {
         this.auth = auth;
         this.current = current;
+    }
+
+    @PostMapping("/auth/register-responder")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TokenResponse registerResponder(@Valid @RequestBody RegisterResponderRequest req) {
+        return auth.registerResponder(req);
     }
 
     @PostMapping("/auth/register")

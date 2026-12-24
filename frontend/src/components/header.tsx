@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
+import { homeFor } from "@/lib/api";
 
 export function AppHeader() {
   const { user, signOut } = useSession();
   const router = useRouter();
-  const home = user?.role === "OPS_AGENT" || user?.role === "ADMIN" ? "/ops" : "/family";
+  const home = homeFor(user?.role);
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3">

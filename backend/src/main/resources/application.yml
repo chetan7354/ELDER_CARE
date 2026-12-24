@@ -56,6 +56,17 @@ app:
   incidents:
     # Minutes the family has to respond to a welfare alert before the care team takes over.
     family-response-minutes: ${APP_INCIDENTS_FAMILY_RESPONSE_MINUTES:20}
+  dispatch:
+    # Nearest-responder dispatch (see DispatchProperties for what each value means).
+    max-radius-km: ${APP_DISPATCH_MAX_RADIUS_KM:10}
+    offer-timeout-seconds: ${APP_DISPATCH_OFFER_TIMEOUT_SECONDS:180}
+    critical-offer-timeout-seconds: ${APP_DISPATCH_CRITICAL_OFFER_TIMEOUT_SECONDS:90}
+    wave-size: ${APP_DISPATCH_WAVE_SIZE:1}
+    critical-wave-size: ${APP_DISPATCH_CRITICAL_WAVE_SIZE:2}
+    max-waves: ${APP_DISPATCH_MAX_WAVES:4}
+    location-max-age-hours: ${APP_DISPATCH_LOCATION_MAX_AGE_HOURS:12}
+    travel-speed-kmh: ${APP_DISPATCH_TRAVEL_SPEED_KMH:15}
+    arrival-grace-minutes: ${APP_DISPATCH_ARRIVAL_GRACE_MINUTES:15}
   notifications:
     # Email is optional and free with any SMTP account (e.g. a Gmail app password). Empty host = not configured.
     email-from: ${APP_NOTIFICATIONS_EMAIL_FROM:}
@@ -70,6 +81,7 @@ app:
     max-failed-logins: ${APP_SECURITY_MAX_FAILED_LOGINS:5}
     lockout-minutes: ${APP_SECURITY_LOCKOUT_MINUTES:15}
     invitation-days: ${APP_SECURITY_INVITATION_DAYS:7}
+    registrations-per-ip-per-hour: ${APP_SECURITY_REGISTRATIONS_PER_IP_PER_HOUR:10}
     cors-allowed-origins: ${APP_SECURITY_CORS_ALLOWED_ORIGINS:http://localhost:3000}
   jobs:
     enabled: ${APP_JOBS_ENABLED:true}

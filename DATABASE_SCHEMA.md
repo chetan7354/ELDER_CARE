@@ -140,7 +140,19 @@ Append-only timeline: `id, incident_id, occurred_at, actor_type, actor_id, event
 ### jobs / dead_letter_jobs
 See ARCHITECTURE §5.
 
-## Responders & marketplace (Phase 5)
+## Responders & welfare-visit dispatch (Phase 5a, built — V5)
+
+- **responders**: `id, user_id unique → users, phone_e164, city, verification_status (PENDING/VERIFIED/SUSPENDED/REJECTED), verification_note, verified_by, verified_at, service_radius_km (0.5–25, default 5), available bool, latitude, longitude, geohash (8 chars), location_accuracy_m, location_updated_at, version, timestamps`. Check: the location columns are all set or all null. Location comes only from the responder's own phone and always carries its time.
+  - Partial indexes on `left(geohash, 3..6)` **where verified and available**: the nearest search reads only people who can actually go.
+- **responder_assignments** (one row per offer): `id, incident_id, responder_id, wave, rank, distance_m, status (OFFERED/ACCEPTED/ARRIVED/COMPLETED/DECLINED/EXPIRED/CANCELLED/WITHDRAWN), offered_at, expires_at, responded_at, arrived_at, completed_at, outcome (SAFE_AND_WELL/NEEDS_HELP/EMERGENCY_SERVICES_CALLED/NO_ANSWER_AT_DOOR/WRONG_ADDRESS), outcome_note, reason, version`.
+  - `unique (incident_id, responder_id)`: nobody is asked twice for the same incident.
+  - Partial unique `ra_one_live_visit_per_incident (incident_id) where status in (ACCEPTED, ARRIVED)`: only one person goes.
+  - Partial unique `ra_one_live_visit_per_responder (responder_id) where status in (ACCEPTED, ARRIVED)`: one visit at a time per responder.
+  - Check: `COMPLETED` ⇔ an outcome is recorded. An offer is never "done" without a real visit result.
+- **incidents** gains `dispatch_status (NOT_STARTED/NOT_ALLOWED/NO_LOCATION/SEARCHING/OFFERED/ASSIGNED/ON_SITE/DONE/NO_RESPONDER/ADDRESS_PROBLEM)` and `dispatch_wave`; resolution outcome gains `SAFE_CONFIRMED_BY_RESPONDER`.
+- **elderly_profiles.latitude/longitude** (already in V1) are the home's map point, set by the family or care team.
+
+## Responders & marketplace (Phase 5b, planned)
 
 - **responders**: `id, user_id unique, legal_name, phone, kyc_status, background_check_status (NOT_STARTED/PENDING/CLEARED/FAILED/EXPIRED), background_check_vendor_ref, categories text[], service_area geography/center+radius_km, home_lat/lng, rating_avg, rating_count, status (APPLIED/VERIFIED/ACTIVE/SUSPENDED), suspended_reason, deleted_at`.
 - **responder_documents**: `id, responder_id, doc_type, storage_ref (encrypted object store), status (PENDING/APPROVED/REJECTED), reviewed_by, reviewed_at, expires_at`.

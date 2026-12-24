@@ -8,6 +8,8 @@ import com.carecircle.api.common.RateLimiter;
 import com.carecircle.api.identity.AuthDtos.LoginRequest;
 import com.carecircle.api.identity.AuthDtos.MeResponse;
 import com.carecircle.api.identity.AuthDtos.RegisterRequest;
+import com.carecircle.api.identity.AuthDtos.RegisterResponderRequest;
+import com.carecircle.api.dispatch.ResponderService;
 import com.carecircle.api.identity.AuthDtos.TokenResponse;
 import java.time.Clock;
 import java.time.Instant;
@@ -33,11 +35,12 @@ public class AuthService {
     private final AuditService audit;
     private final RateLimiter rateLimiter;
     private final SecurityProperties props;
+    private final ResponderService responders;
     private final Clock clock;
 
     public AuthService(UserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder encoder,
                        TokenService tokens, AuditService audit, RateLimiter rateLimiter,
-                       SecurityProperties props, Clock clock) {
+                       SecurityProperties props, ResponderService responders, Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.encoder = encoder;
@@ -45,6 +48,7 @@ public class AuthService {
         this.audit = audit;
         this.rateLimiter = rateLimiter;
         this.props = props;
+        this.responders = responders;
         this.clock = clock;
         this.dummyHash = encoder.encode("not-a-real-password-" + UUID.randomUUID());
     }
@@ -52,7 +56,7 @@ public class AuthService {
     /** Self-registration creates FAMILY accounts only. Staff accounts are created by admins. */
     @Transactional
     public TokenResponse register(RegisterRequest req) {
-        rateLimiter.check("register:ip:" + ClientInfo.ip(), 10, 3600);
+        rateLimiter.check("register:ip:" + ClientInfo.ip(), props.registrationsPerIpPerHour(), 3600);
         String email = req.email().trim().toLowerCase(Locale.ROOT);
         PasswordPolicy.check(req.password(), req.fullName(), email.split("@")[0]);
         if (users.findActiveByEmail(email).isPresent()
@@ -63,6 +67,25 @@ public class AuthService {
         if (req.preferredLanguage() != null) u.setPreferredLanguage(req.preferredLanguage());
         users.saveAndFlush(u);
         audit.record(Entry.of(u.getId(), "USER_REGISTERED", "user", u.getId(), null));
+        return issue(u, UUID.randomUUID());
+    }
+
+    /**
+     * Responder sign-up. The account starts PENDING: it can see its own profile but is never offered a
+     * visit until a care-team member with RESPONDER_VERIFY has checked identity and verified it.
+     */
+    @Transactional
+    public TokenResponse registerResponder(RegisterResponderRequest req) {
+        rateLimiter.check("register:ip:" + ClientInfo.ip(), props.registrationsPerIpPerHour(), 3600);
+        String email = req.email().trim().toLowerCase(Locale.ROOT);
+        PasswordPolicy.check(req.password(), req.fullName(), email.split("@")[0]);
+        if (users.findActiveByEmail(email).isPresent() || users.findActiveByPhone(req.phone()).isPresent()) {
+            throw ApiException.conflict("ACCOUNT_EXISTS", "An account with this email or phone already exists");
+        }
+        User u = new User(email, req.phone(), encoder.encode(req.password()), req.fullName().trim(), Role.RESPONDER);
+        users.saveAndFlush(u);
+        responders.createProfile(u.getId(), req.phone(), req.city());
+        audit.record(Entry.of(u.getId(), "RESPONDER_REGISTERED", "user", u.getId(), null));
         return issue(u, UUID.randomUUID());
     }
 

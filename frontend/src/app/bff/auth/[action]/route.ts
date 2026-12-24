@@ -3,7 +3,7 @@ import {
   BACKEND_URL, TokenResponse, clearTokens, csrfOk, forwardHeaders, readTokens, refreshSession, storeTokens,
 } from "@/lib/server/session";
 
-const PASSTHROUGH = new Set(["login", "register"]);
+const PASSTHROUGH = new Set(["login", "register", "register-responder"]);
 
 export async function POST(req: Request, ctx: RouteContext<"/bff/auth/[action]">) {
   const { action } = await ctx.params;

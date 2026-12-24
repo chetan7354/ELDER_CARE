@@ -8,6 +8,7 @@ import com.carecircle.api.care.AccessPolicy.Capability;
 import com.carecircle.api.care.ElderlyProfile;
 import com.carecircle.api.care.ElderlyProfileRepository;
 import com.carecircle.api.common.ApiException;
+import com.carecircle.api.dispatch.DispatchService;
 import com.carecircle.api.identity.Role;
 import com.carecircle.api.identity.StaffPermission;
 import com.carecircle.api.identity.User;
@@ -50,10 +51,12 @@ public class IncidentService {
     private final ElderlyProfileRepository seniors;
     private final JobQueue jobs;
     private final IncidentProperties props;
+    private final DispatchService dispatch;
     private final Clock clock;
 
     public IncidentService(JdbcClient jdbc, AccessPolicy access, AuditService audit, NotificationService notifications,
-                           ScheduleService schedules, ElderlyProfileRepository seniors, JobQueue jobs, IncidentProperties props, Clock clock) {
+                           ScheduleService schedules, ElderlyProfileRepository seniors, JobQueue jobs, IncidentProperties props,
+                           DispatchService dispatch, Clock clock) {
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
@@ -62,6 +65,7 @@ public class IncidentService {
         this.seniors = seniors;
         this.jobs = jobs;
         this.props = props;
+        this.dispatch = dispatch;
         this.clock = clock;
     }
 
@@ -136,7 +140,11 @@ public class IncidentService {
                 update incidents set status = 'ESCALATED', escalated_at = now(), updated_at = now(), version = version + 1
                 where id = :id and status = 'OPEN'
                 """).param("id", id).update();
-        if (n == 1) event(id, null, "ESCALATED_TO_CARE_TEAM", why);
+        if (n == 1) {
+            event(id, null, "ESCALATED_TO_CARE_TEAM", why);
+            // Stage 4: ask the nearest verified responder to go and check, in parallel with the care team.
+            dispatch.start(id);
+        }
     }
 
     /** Job body. Idempotent; a postponed deadline makes an older job a no-op. */
@@ -188,6 +196,7 @@ public class IncidentService {
             case "REQUEST_VISIT" -> {
                 raiseTo(id, r.priority, "HIGH");
                 escalateNow(id, "Family asked for someone to visit");
+                dispatch.start(id); // no-op if a search or visit is already under way
             }
             case "ESCALATE_EMERGENCY" -> {
                 raiseTo(id, r.priority, "CRITICAL");
@@ -263,6 +272,7 @@ public class IncidentService {
                        resolution_note = :n, updated_at = now(), version = version + 1 where id = :id and status <> 'RESOLVED'
                 """).param("u", by).param("o", outcome).param("n", trim(note)).param("id", id).update();
         event(id, by, "RESOLVED", label(outcome) + (note == null ? "" : ": " + note));
+        dispatch.onIncidentResolved(id);
     }
 
     // ---------- read ----------
@@ -282,8 +292,9 @@ public class IncidentService {
                 where e.incident_id = :id order by e.at, e.id
                 """).param("id", id).query((rs, i) -> new EventView(rs.getTimestamp(1).toInstant(), rs.getString(2), rs.getString(3), rs.getString(4))).list();
         ElderlyProfile p = a.senior();
+        String dispatchStatus = jdbc.sql("select dispatch_status from incidents where id = :id").param("id", id).query(String.class).single();
         return new IncidentDetail(s, health ? x.detail() : null, !health && x.detail() != null, x.note(), timeline,
-                notifications.deliveries(id), p.getCity(), p.getPhoneE164());
+                notifications.deliveries(id), p.getCity(), p.getPhoneE164(), dispatchStatus, dispatch.offersFor(id, a.isStaff()));
     }
 
     // ---------- helpers ----------

@@ -92,6 +92,8 @@ export const auth = {
     request<{ user: User }>("/bff/auth/login", "POST", { identifier, password }),
   register: (fullName: string, email: string, password: string) =>
     request<{ user: User }>("/bff/auth/register", "POST", { fullName, email, password }),
+  registerResponder: (b: { fullName: string; email: string; phone: string; password: string; city: string }) =>
+    request<{ user: User }>("/bff/auth/register-responder", "POST", b),
   logout: () => request<void>("/bff/auth/logout", "POST", {}),
   session: () => request<{ user: User | null }>("/bff/auth/session", "POST", {}),
 };
@@ -181,6 +183,37 @@ export type IncidentDetail = {
   incident: IncidentSummary; detail: string | null; detailHidden: boolean; resolutionNote: string | null;
   timeline: { at: string; actor: string; type: string; note: string | null }[];
   deliveries: { recipientName: string; channel: string; status: string; lastError: string | null; sentAt: string | null; readAt: string | null }[];
-  city: string; phone: string;
+  city: string; phone: string; dispatchStatus: string; dispatch: OfferView[];
 };
+/** One responder request on an incident. Distance is straight-line from the responder's last reported location. */
+export type OfferView = {
+  id: string; wave: number; rank: number; responderName: string; responderPhone: string | null; distanceMeters: number;
+  status: string; offeredAt: string; expiresAt: string; respondedAt: string | null; arrivedAt: string | null;
+  completedAt: string | null; outcome: string | null; outcomeNote: string | null; reason: string | null;
+};
+export type ResponderProfile = {
+  id: string; fullName: string; phone: string; city: string; verificationStatus: string; verificationNote: string | null;
+  serviceRadiusKm: number; available: boolean; latitude: number | null; longitude: number | null;
+  locationAccuracyM: number | null; locationUpdatedAt: string | null; locationFresh: boolean;
+};
+export type VisitView = {
+  id: string; status: string; reason: string; priority: string; area: string; distanceMeters: number; etaMinutesEstimate: number;
+  offeredAt: string; expiresAt: string; respondedAt: string | null; arrivedAt: string | null; completedAt: string | null;
+  outcome: string | null; seniorName: string | null; addressLine1: string | null; addressLine2: string | null;
+  accessNotes: string | null; seniorPhone: string | null; emergencyNote: string;
+};
+export type ResponderAdminView = {
+  id: string; fullName: string; email: string | null; phone: string; city: string; verificationStatus: string;
+  verificationNote: string | null; verifiedByName: string | null; verifiedAt: string | null; available: boolean;
+  locationUpdatedAt: string | null; createdAt: string; completedVisits: number;
+};
+export function distanceText(m: number) {
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+}
+/** Where each role lands after signing in. */
+export function homeFor(role: Role | undefined) {
+  if (role === "OPS_AGENT" || role === "ADMIN") return "/ops";
+  if (role === "RESPONDER") return "/responder";
+  return "/family";
+}
 export type InboxItem = { id: string; seniorId: string | null; incidentId: string | null; kind: string; title: string; body: string; createdAt: string; readAt: string | null };

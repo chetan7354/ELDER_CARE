@@ -159,6 +159,17 @@ SCHEDULED ─► CALLING ─► COMPLETED                (engaged conversation)
 2. **External dead-man's switch**: the job runner pings an external heartbeat service every minute; if pings stop, the external service pages on-call. This catches "the whole platform is down".
 3. **Provider health**: rolling error rates per provider; above threshold → switch to fallback path and alert.
 
+## 6b. Nearest-responder dispatch (built, Phase 5a)
+
+Stage 4 of the ladder. Full explanation with diagrams: the "How the nearest responder is found" doc linked from the PR.
+
+1. **Gates**: the senior's consent for home visits, and a home map point. Missing either → `NOT_ALLOWED` / `NO_LOCATION`, care team handles it by phone.
+2. **Candidate search** (`dispatch/Geo`, `DispatchService.nextWave`): pick a geohash precision whose cells are at least the search radius wide, take the home's cell plus its 8 neighbours (this provably covers the whole circle), and query only verified, on-duty responders in those cells through partial prefix indexes.
+3. **Exact filter and ranking**: haversine distance; drop anyone beyond min(max radius, their own radius) or with a location older than 12 h; keep the k nearest with a bounded max-heap (`NearestSelector`, O(n log k)), ties broken by fresher location.
+4. **Offers in rounds**: k = 1 (2 for critical). Each round has a durable expiry job keyed `dispatch-expire:{incident}:{wave}`; a stale timer does nothing. A decline moves on at once. After 4 rounds or when nobody is left → `NO_RESPONDER`, care team.
+5. **First accept wins**: the incident row is locked (`select … for update`) and partial unique indexes allow one live visit per incident and per responder, so even two API instances can't double-assign.
+6. **Visit**: the address is revealed only on accept; arrival-check timer alerts the care team if nobody arrives; the incident closes only on a recorded outcome.
+
 ## 7. Voice pipeline (design for Phase 3)
 
 ```

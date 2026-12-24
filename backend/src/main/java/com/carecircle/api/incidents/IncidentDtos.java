@@ -20,7 +20,8 @@ public final class IncidentDtos {
 
     public record IncidentDetail(IncidentSummary incident, String detail, boolean detailHidden, String resolutionNote,
                                  List<EventView> timeline, List<com.carecircle.api.notifications.NotificationService.DeliveryView> deliveries,
-                                 String city, String phone) {}
+                                 String city, String phone, String dispatchStatus,
+                                 List<com.carecircle.api.dispatch.DispatchDtos.OfferView> dispatch) {}
 
     public record FamilyResponseRequest(
             @NotNull @Pattern(regexp = "CONTACTED_SAFE|REQUEST_CALL_AGAIN|REQUEST_VISIT|ESCALATE_EMERGENCY") String action,
