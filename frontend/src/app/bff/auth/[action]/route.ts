@@ -4,6 +4,23 @@ import {
 } from "@/lib/server/session";
 
 const PASSTHROUGH = new Set(["login", "register", "register-responder"]);
+// Forgot password: forwarded as is; nothing is stored in cookies.
+const PASSWORD_RESET: Record<string, string> = {
+  "password-reset-request": "password-reset/request",
+  "password-reset-confirm": "password-reset/confirm",
+};
+
+export async function GET(req: Request, ctx: RouteContext<"/bff/auth/[action]">) {
+  const { action } = await ctx.params;
+  if (action !== "password-reset-availability") {
+    return NextResponse.json({ code: "NOT_FOUND", message: "Not found" }, { status: 404 });
+  }
+  const res = await fetch(`${BACKEND_URL}/api/v1/auth/password-reset/availability`, {
+    headers: forwardHeaders(req), cache: "no-store",
+  }).catch(() => null);
+  if (!res?.ok) return NextResponse.json({ emailAvailable: null });
+  return NextResponse.json(await res.json());
+}
 
 export async function POST(req: Request, ctx: RouteContext<"/bff/auth/[action]">) {
   const { action } = await ctx.params;
@@ -21,6 +38,15 @@ export async function POST(req: Request, ctx: RouteContext<"/bff/auth/[action]">
     const tokens = data as TokenResponse;
     await storeTokens(tokens);
     return NextResponse.json({ user: tokens.user }, { status: res.status });
+  }
+
+  if (action in PASSWORD_RESET) {
+    const res = await fetch(`${BACKEND_URL}/api/v1/auth/${PASSWORD_RESET[action]}`, {
+      method: "POST", headers: forwardHeaders(req), body: await req.text(), cache: "no-store",
+    });
+    if (res.status === 204) return new NextResponse(null, { status: 204 });
+    const data = await res.json().catch(() => ({ code: "UPSTREAM", message: "Service unavailable" }));
+    return NextResponse.json(data, { status: res.status });
   }
 
   if (action === "logout") {

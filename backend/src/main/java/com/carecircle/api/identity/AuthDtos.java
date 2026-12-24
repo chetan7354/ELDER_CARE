@@ -29,6 +29,12 @@ public final class AuthDtos {
 
     public record LoginRequest(@NotBlank @Size(max = 254) String identifier, @NotBlank @Size(max = 128) String password) {}
 
+    public record PasswordResetRequest(@NotBlank @jakarta.validation.constraints.Email @Size(max = 254) String email) {}
+
+    public record PasswordResetConfirm(@NotBlank @Size(max = 200) String token, @NotBlank @Size(max = 128) String newPassword) {}
+
+    public record PasswordResetAvailability(boolean emailAvailable) {}
+
     public record RefreshRequest(@NotBlank @Size(max = 200) String refreshToken) {}
 
     public record TokenResponse(String accessToken, Instant accessTokenExpiresAt, String refreshToken,

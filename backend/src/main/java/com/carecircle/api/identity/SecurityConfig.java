@@ -29,7 +29,9 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/register-responder", "/api/v1/auth/login",
-                        "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                        "/api/v1/auth/refresh", "/api/v1/auth/logout",
+                        "/api/v1/auth/password-reset/request", "/api/v1/auth/password-reset/confirm").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/auth/password-reset/availability").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "OPS_AGENT")
                 .requestMatchers("/api/**").authenticated()
