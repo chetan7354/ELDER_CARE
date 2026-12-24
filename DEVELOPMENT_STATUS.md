@@ -53,7 +53,7 @@ Last updated: 2026-12-24
   - Help or a human requested on a call → incident.
   - Family responses: "I spoke to them, they're okay" (closes non-critical alerts; critical ones stay with the care team), "call again" (starts a follow-up call and postpones escalation), "send someone" and "it's an emergency" (both go to the care team at once). Family can also ask for a check without an alert.
   - Care-team console: open incidents by priority, "I'll handle this", notes, close only with an outcome and a note.
-  - Notifications: in-app inbox; optional email over any SMTP account (a free Gmail app password works), sent by a retried job; marked "not set up" when no account is configured and "sent" only when the provider accepted it. Alert text has no health details. Delivery status per person is shown on the incident.
+  - Notifications: in-app inbox; optional email over any SMTP account (a free Gmail app password works) or Brevo's HTTPS API (free 300/day; preferred when set, and required on Render's free plan, which blocks SMTP ports), sent by a retried job; marked "not set up" when no account is configured and "sent" only when the provider accepted it. Alert text has no health details. Delivery status per person is shown on the incident.
   - Family dashboard: per parent, a status built only from evidence: confirmed okay by a person / check-in completed / not yet contacted today / unable to verify / help requested / possible emergency / check-ins not running. Plus today's counts and timeline.
 
 - **Free online test site** (config only, not yet deployed by the owner): `render.yaml` (API on Render free), Vercel for the web app, Supabase free Postgres, UptimeRobot keep-awake ping; public-deployment guard refuses example secrets; per-visitor rate limiting via shared proxy key; "test version" banner. Steps in [DEPLOYMENT.md](DEPLOYMENT.md#free-online-test-site-render--supabase--vercel).
@@ -79,7 +79,7 @@ Last updated: 2026-12-24
 - Transcript expiry date is stored but no purge job deletes expired transcripts yet.
 - Scripted dialogue understands a fixed set of Hindi/Hinglish/English phrases; free-form answers it doesn't recognise are recorded as "unable to confirm" / unanswered, not guessed.
 - Medicine dose dates use India time (Asia/Kolkata) for history and family entries.
-- Email alerts are tested with a fake provider (sent / failed-then-retried / not configured); not yet tried against a real SMTP server.
+- Email alerts are tested with a fake provider (sent / failed-then-retried / not configured); the Brevo sender is tested against a local fake of Brevo's API. On the live test site, Gmail SMTP timed out because Render's free plan blocks SMTP ports (2026-12-25); real delivery through Brevo is still to be confirmed once a key is added.
 - Responder identity documents and background checks are recorded by the care team as a note; no document upload or vendor check yet. The responder can't verify the senior's identity at the door through the app yet (no OTP).
 - Responder location is shared by tapping a button, not tracked live in the background (no fake live location). Arrival estimates are straight-line distance at 15 km/h and are labelled as estimates.
 - Responders get in-app and optional email notifications only; no push/SMS yet, so a responder must have the page open to see an offer quickly.

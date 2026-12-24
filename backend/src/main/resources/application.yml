@@ -70,6 +70,9 @@ app:
   notifications:
     # Email is optional and free with any SMTP account (e.g. a Gmail app password). Empty host = not configured.
     email-from: ${APP_NOTIFICATIONS_EMAIL_FROM:}
+    # Brevo email API over HTTPS (free 300/day). Preferred over SMTP when set; works where SMTP ports are blocked.
+    brevo:
+      api-key: ${BREVO_API_KEY:}
     web-base-url: ${APP_NOTIFICATIONS_WEB_BASE_URL:http://localhost:3000}
   security:
     jwt-secret: ${APP_SECURITY_JWT_SECRET:}

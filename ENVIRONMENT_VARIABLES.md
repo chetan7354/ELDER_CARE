@@ -45,7 +45,8 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | `APP_INCIDENTS_FAMILY_RESPONSE_MINUTES` | no | `20` | Time the family has to respond to a welfare alert before the care team takes over |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | no | empty / `587` | Optional email alerts. Free option: Gmail with an app password (`smtp.gmail.com`, 587). Empty host → emails are recorded as "not configured", never sent. |
 | `SMTP_AUTH` / `SMTP_STARTTLS` | no | `true` / `true` | |
-| `APP_NOTIFICATIONS_EMAIL_FROM` | with SMTP | empty | Sender address; required for email to count as configured |
+| `APP_NOTIFICATIONS_EMAIL_FROM` | with SMTP or Brevo | empty | Sender address; required for email to count as configured. With Brevo it must be a sender verified in Brevo. |
+| `BREVO_API_KEY` | no | empty | Optional email over HTTPS via Brevo (free: 300 emails/day). Used instead of SMTP when set. **Needed on Render's free plan, which blocks SMTP ports 25/465/587.** |
 | `APP_NOTIFICATIONS_WEB_BASE_URL` | no | `http://localhost:3000` | Reserved for links in emails |
 
 ## Web (built)

@@ -31,6 +31,8 @@ services:
       - key: APP_BOOTSTRAP_ADMIN_PASSWORD
         sync: false
       # Your Vercel address, e.g. https://elder-care.vercel.app (used in alert email links).
+      # Email: Render's free plan blocks SMTP ports, so add BREVO_API_KEY and APP_NOTIFICATIONS_EMAIL_FROM
+      # by hand in the Environment tab (see DEPLOYMENT.md, "Turn on email").
       - key: APP_NOTIFICATIONS_WEB_BASE_URL
         sync: false
       - key: APP_PROVIDERS_TELEPHONY

@@ -31,6 +31,8 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       APP_NOTIFICATIONS_EMAIL_FROM: ${APP_NOTIFICATIONS_EMAIL_FROM:-}
+      # Or email over HTTPS via Brevo (free 300/day); used instead of SMTP when set.
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
     ports: ["127.0.0.1:8080:8080"]
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
