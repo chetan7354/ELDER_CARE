@@ -111,8 +111,8 @@ public class AuthService {
                     "Too many failed attempts. Try again later.");
         }
         if (u.getPasswordHash() == null || !encoder.matches(req.password(), u.getPasswordHash())) {
-            u.recordFailedLogin(now, props.maxFailedLogins(), props.lockoutMinutes());
-            users.save(u);
+            users.recordFailedLogin(u.getId(), props.maxFailedLogins(),
+                    now.plusSeconds(props.lockoutMinutes() * 60));
             audit.recordIndependently(Entry.of(u.getId(), "LOGIN_FAILED", "user", u.getId(), null)
                     .withDetails(Map.of("reason", "bad_password")));
             throw ApiException.unauthorized(INVALID);
@@ -121,8 +121,7 @@ public class AuthService {
             audit.recordIndependently(Entry.of(u.getId(), "LOGIN_BLOCKED_INACTIVE", "user", u.getId(), null));
             throw ApiException.unauthorized(INVALID);
         }
-        u.recordSuccessfulLogin(now);
-        users.save(u);
+        users.recordSuccessfulLogin(u.getId(), now);
         audit.record(Entry.of(u.getId(), "LOGIN_SUCCEEDED", "user", u.getId(), null));
         return issue(u, UUID.randomUUID());
     }

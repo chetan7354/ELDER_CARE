@@ -1,3 +1,5 @@
+# Backup keep-awake. The main one is a pg_cron job in the Supabase database (DEPLOYMENT.md), because
+# GitHub ran this schedule only about 3 times a day on this repo.
 # Keeps the free Render API from sleeping (it sleeps after 15 min without HTTP traffic, and check-in
 # timers then run late). GitHub may start scheduled runs several minutes late, so each run pings
 # three times, 4 minutes apart, which covers the gaps between runs.
@@ -24,5 +26,5 @@ jobs:
           for i in 1 2 3; do
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 180 "$API_URL/actuator/health/liveness" || true)
             echo "$(date -u +%H:%M:%S) liveness: $code"
-            [ "$i" -lt 3 ] && sleep 240
+            if [ "$i" -lt 3 ]; then sleep 240; fi
           done
