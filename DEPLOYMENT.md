@@ -22,7 +22,7 @@ health information. Free-tier limits below were checked on 2026-12-23; re-check 
 | Database | Supabase Free, Singapore | Always on; no monthly compute-hour cap | 500 MB; project pauses after 7 days with no activity |
 | API (`backend/`) | Render Free web service, Singapore, from `render.yaml` | Runs our Docker image, auto-deploys `main` | 512 MB RAM; **sleeps after 15 min without HTTP traffic**; 750 instance-hours/month per workspace |
 | Website (`frontend/`) | Vercel Hobby, region `sin1` | Native Next.js, auto-deploys `main` | Hobby is for non-commercial use: move to a paid plan before charging customers |
-| Keep-awake ping | GitHub Actions `keep-awake.yml` (built in), plus optionally UptimeRobot Free every 5 min | Stops the API from sleeping | GitHub may delay scheduled runs; UptimeRobot is more punctual |
+| Keep-awake ping | `pg_cron` job in the Supabase database every 5 min (main); GitHub Actions `keep-awake.yml` and optionally UptimeRobot as backups | Stops the API from sleeping | GitHub ran its schedule only ~3 times a day on this repo, so it is a backup only |
 
 Why not Neon for the database: its free plan has 100 compute-hours/month and the job runner checks the
 database every second, so the database would never scale to zero and the hours would run out mid-month.
@@ -55,7 +55,16 @@ when the key matches (`TrustedProxyClientIpFilter`).
    Environment Variables: `BACKEND_URL` = Render URL from step 3, `BFF_PROXY_KEY` = step 2,
    `NEXT_PUBLIC_TEST_SITE` = `true` → Deploy. Put the resulting `https://….vercel.app` into Render's
    `APP_NOTIFICATIONS_WEB_BASE_URL`.
-5. **UptimeRobot**: New monitor → HTTP(s) → URL `https://<render-url>/actuator/health/liveness` → every 5 minutes.
+5. **Keep-awake from Supabase** (the database never sleeps, so it pings the API): Supabase → SQL Editor → run
+   ```sql
+   create extension if not exists pg_cron;
+   create extension if not exists pg_net;
+   select cron.schedule('keep-render-awake', '*/5 * * * *',
+     $$select net.http_get('https://<render-url>/actuator/health/liveness')$$);
+   ```
+   Check it works: `select status_code, created from net._http_response order by created desc limit 5;`
+   To stop it: `select cron.unschedule('keep-render-awake');`
+   (Optional backup) **UptimeRobot**: New monitor → HTTP(s) → URL `https://<render-url>/actuator/health/liveness` → every 5 minutes.
 6. Open the Vercel URL and sign in with the admin email/password from step 3.
 
 After this, every merge to `main` redeploys both automatically.
