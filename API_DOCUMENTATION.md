@@ -125,5 +125,25 @@ States: `SCHEDULED, CALLING, IN_CONVERSATION, RETRY_WAIT, COMPLETED, COMPLETED_W
 | POST | `/simulator/checkins/{checkinId}/fast-forward` | Run this check-in's waiting retry/timeout jobs now |
 | PUT | `/simulator/outage` | `{down: true/false}` — simulate the telephony provider being down |
 
+## Responders and welfare-visit dispatch (Phase 5a)
+| Method | Path | Who | Notes |
+| --- | --- | --- | --- |
+| POST | `/auth/register-responder` | public (rate-limited) | `{fullName, email, password, phone, city}` → 201, account starts `PENDING` and cannot go on duty |
+| GET | `/responder/me` | RESPONDER | Profile, verification, duty, location age |
+| PUT | `/responder/me/availability` | RESPONDER | `{available}`; 409 `NOT_VERIFIED` until verified |
+| PUT | `/responder/me/location` | RESPONDER | `{latitude, longitude, accuracyM}` from the phone; time stamped by the server |
+| PUT | `/responder/me/radius` | RESPONDER | `{radiusKm}` 0.5–25 |
+| GET | `/responder/visits` | RESPONDER | Open offers (area and distance only), the live visit (address, contact and access notes only while accepted/arrived), past requests |
+| POST | `/responder/visits/{offerId}/accept` | RESPONDER | First accept wins; others get 409 `ALREADY_TAKEN` / `ALREADY_ON_A_VISIT` |
+| POST | `/responder/visits/{offerId}/decline` | RESPONDER | `{reason?}`; the next nearest is asked at once |
+| POST | `/responder/visits/{offerId}/withdraw` | RESPONDER | `{reason}`; dispatch searches again |
+| POST | `/responder/visits/{offerId}/arrive` | RESPONDER | Marks arrival |
+| POST | `/responder/visits/{offerId}/complete` | RESPONDER | `{outcome, note}`; note required unless `SAFE_AND_WELL` |
+| GET | `/admin/responders` | staff | All responders with verification and duty |
+| POST | `/admin/responders/{id}/verification` | `RESPONDER_VERIFY` | `{status, note}`; note required; audited |
+| POST | `/incidents/{id}/dispatch/retry` | staff | Search again (after nobody nearby or a wrong address) |
+
+`GET /incidents/{id}` now includes `dispatchStatus` and `dispatch` (each offer: round, responder short name such as "Ravi K.", distance, status, times). Family members never see a responder's phone; staff do.
+
 ## Health
 `GET /actuator/health` (public) — liveness/readiness groups at `/actuator/health/liveness` and `/readiness`.

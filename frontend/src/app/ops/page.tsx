@@ -28,7 +28,10 @@ function OpsHome() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Care operations</h1>
-        <LinkButton href="/ops/simulator">Phone simulator (test mode)</LinkButton>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton href="/ops/responders">Local responders</LinkButton>
+          <LinkButton href="/ops/simulator">Phone simulator (test mode)</LinkButton>
+        </div>
       </div>
       <p className="text-slate-600">Every profile you open is recorded in the audit log.</p>
       <OpsIncidentList />

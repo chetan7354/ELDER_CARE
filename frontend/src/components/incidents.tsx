@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, formatTime, IncidentDetail, IncidentSummary, label } from "@/lib/api";
 import { Button, Card, ErrorBox, Input, Loading, Select, TextArea } from "@/components/ui";
+import { DispatchPanel } from "@/components/dispatch";
 
 const PRIORITY_STYLE: Record<string, string> = {
   CRITICAL: "bg-red-700 text-white", HIGH: "bg-amber-600 text-white", MEDIUM: "bg-amber-100 text-amber-900", LOW: "bg-slate-200 text-slate-800",
@@ -120,7 +121,7 @@ export function IncidentView({ id, role }: { id: string; role: "family" | "staff
               <Button variant="secondary" disabled={busy} onClick={() => act(`/incidents/${id}/family-response`, { action: "REQUEST_CALL_AGAIN", note: note || null }, "We're calling them again now.")}>
                 Please call them again
               </Button>
-              <Button variant="secondary" disabled={busy} onClick={() => act(`/incidents/${id}/family-response`, { action: "REQUEST_VISIT", note: note || null }, "Our care team will arrange for someone to check on them.")}>
+              <Button variant="secondary" disabled={busy} onClick={() => act(`/incidents/${id}/family-response`, { action: "REQUEST_VISIT", note: note || null }, "We're asking the nearest verified responder to check on them, and our care team is following up.")}>
                 Send someone to check
               </Button>
               <Button variant="danger" disabled={busy} onClick={() => act(`/incidents/${id}/family-response`, { action: "ESCALATE_EMERGENCY", note: note || null }, "Marked as an emergency. Call 112 if they need medical help now.")}>
@@ -150,6 +151,8 @@ export function IncidentView({ id, role }: { id: string; role: "family" | "staff
           </div>
         </Card>
       )}
+
+      <DispatchPanel d={d} staff={role === "staff"} onChange={setD} />
 
       <Card title="Timeline">
         <ol className="flex flex-col gap-2" aria-label="Incident timeline">
@@ -199,7 +202,7 @@ export function SeniorAlertsSection({ seniorId }: { seniorId: string }) {
             try { await api.post(`/seniors/${seniorId}/incidents/visit-request`, { note }); setOpen(false); setNote(""); setTick((n) => n + 1); } catch (err) { setError(err); }
           }}>
             <TextArea label="What's worrying you?" required maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-            <p className="text-sm text-slate-600">Our care team will arrange a check. For a medical emergency call 112.</p>
+            <p className="text-sm text-slate-600">We ask the nearest verified responder to visit, and our care team follows up. For a medical emergency call 112.</p>
             <div className="flex gap-2"><Button type="submit" disabled={!note.trim()}>Send request</Button><Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button></div>
           </form>
         )}

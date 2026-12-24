@@ -18,4 +18,6 @@ public record SecurityProperties(
         @Min(1) int maxFailedLogins,
         @Min(1) long lockoutMinutes,
         @Min(1) long invitationDays,
+        /** Sign-ups allowed per IP address per hour (abuse guard). Raised only for automated test runs. */
+        @Min(1) int registrationsPerIpPerHour,
         List<String> corsAllowedOrigins) {}

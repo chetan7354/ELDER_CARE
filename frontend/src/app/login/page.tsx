@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
-import { auth } from "@/lib/api";
+import { auth, homeFor } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Button, Card, ErrorBox, Input } from "@/components/ui";
 
@@ -27,7 +27,7 @@ function LoginForm() {
     try {
       const { user } = await auth.login(identifier.trim(), password);
       await reload();
-      const fallback = user.role === "OPS_AGENT" || user.role === "ADMIN" ? "/ops" : "/family";
+      const fallback = homeFor(user.role);
       router.replace(safeNext(params.get("next")) ?? fallback);
     } catch (err) {
       setError(err);

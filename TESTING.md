@@ -20,6 +20,9 @@ Each test truncates all tables first, so tests are independent and order-free.
 | 2026-12-20 | backend `mvn verify` (local, Postgres 16.x) | **69 passed, 0 failed** (Auth 12, SeniorAccess 11, Consent 5, CallFlow 15, JobQueue 4, Medication 7, Incident 9, FamilyDashboard 6) |
 | 2026-12-23 | backend `mvn test` (local, Postgres 16.x) | **75 passed, 0 failed** (adds OnlineDeployment 2: per-visitor rate limit with proxy key, wrong key can't spoof IP; DeploymentConfig 4: pasted Postgres URL, public guard refuses example secrets) |
 | 2026-12-23 | browser e2e, API with `APP_PUBLIC_DEPLOYMENT=true` + proxy key, 512 MB JVM settings | **7 passed** |
+| 2026-12-24 | backend `mvn test` (local, Postgres 16.x) | **98 passed, 0 failed** (adds Geo 6: haversine, geohash, cover completeness on random points, heap = full sort; Dispatch 12: nearest-first filters, timeout → next, decline → next, accept/arrive/safe closes, two accepts at once → one wins, wrong address, nobody at the door → critical, nobody nearby, rounds exhausted, no consent / no location, family confirms → offers cancelled, access rules; Auth concurrent sign-ins) |
+| 2026-12-24 | browser e2e (Chrome) | **8 passed** (adds the responder flow) |
+| 2026-12-24 | Start-up time, one CPU core, same jar and DB | fat jar 12.9–14.2 s → unpacked + class-data sharing + quick compiler **4.3 s** |
 | 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
 | 2026-12-20 | Web: `npm run lint`, `npm run build` | Pass |
 | 2026-12-20 | Browser end-to-end (Playwright, Chrome) against live API + web | **7 passed** |
@@ -89,9 +92,10 @@ Each test truncates all tables first, so tests are independent and order-free.
 4. Phone simulator: parent says "main bathroom mein gir gaya" → flagged as a possible emergency mid-call → appears in the care team's Needs attention list → the son sees "Possible emergency, care team alerted".
 5. Son adds "Amlodipine 5mg" said as "BP ki goli" → simulator morning call → AI asks "apni BP ki goli le li?" → parent says she forgot → check-in "Completed, needs follow-up" → son sees "Not taken, said on the check-in call" → son records that he phoned and she took it → shows "Taken (confirmed), recorded by Vikas Gupta".
 6. Parent unreachable → care team sees "Waiting for family" → son's dashboard says "Unable to verify" → son opens the alert (sees the care-team deadline and that email is not set up) → "I spoke to them, they're okay" → dashboard says "Confirmed okay by a person".
+8. Responder dispatch: son sets the home's map point → care team records consent for calls and home visits → a responder signs up 0.8 km away (on duty is disabled while unverified) → care team verifies with a note → responder goes on duty → son asks for a check → panel shows "Imran S. · 800 m away · Waiting for answer" → responder sees the area but not the address → accepts → address appears with the "not medical help, call 112" banner → son sees "on the way" → arrived → "safe and well" → alert closed as "Safe confirmed by responder".
 7. "bachao, seene mein dard hai" → son's dashboard shows "Possible emergency in progress" → care-team console shows it as critical → staff take it, add a note, and can only close it after writing what was confirmed.
 
-Note: registration is rate-limited to 10 per IP per hour. Re-running the whole browser suite many times against the same API instance will hit it; restart the API to reset (in-memory limiter).
+Note: registration is rate-limited per IP (default 10 an hour). Start the API with `APP_SECURITY_REGISTRATIONS_PER_IP_PER_HOUR=100` for browser runs, as CI does.
 
 Run: start API (with `APP_BOOTSTRAP_ADMIN_*`) and web, then `E2E_ADMIN_EMAIL=… E2E_ADMIN_PASSWORD=… npx playwright test` in `frontend/`. CI runs the same flow with Chromium.
 
@@ -100,10 +104,10 @@ Run: start API (with `APP_BOOTSTRAP_ADMIN_*`) and web, then `E2E_ADMIN_EMAIL=…
 | --- | --- | --- |
 | 1–5 | answers / no answer / switched off / network unavailable / all retries fail | 3 (**done**, see above) |
 | 6–7 | family acknowledges / doesn't | 4 |
-| 8–10 | responder accepts / rejects / wrong address | 5 |
+| 8–10 | responder accepts / rejects / wrong address | 5 (**done**, DispatchIntegrationTest + browser test 8) |
 | 11 | emergency explicitly reported | 4 |
 | 12 | duplicate webhook | 3 (**done**) |
-| 13 | two workers process the same incident | 4 |
+| 13 | two workers process the same incident | 4 (**done**: one open incident per cause; two responders accepting at once → exactly one wins) |
 | 14 | medicine not confirmed | 3 (**done**, per medicine) |
 | 15 | user withdraws calling consent | 2 and 3 (**done**) |
 | 16–17 | AI / telecom provider unavailable | 17 **done**; 16 when an LLM is added (scripted engine has no external dependency) |

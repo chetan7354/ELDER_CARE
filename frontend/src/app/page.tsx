@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useSession } from "@/lib/session";
+import { homeFor } from "@/lib/api";
 import { LinkButton } from "@/components/ui";
 
 export default function Home() {
   const { user } = useSession();
   const router = useRouter();
   useEffect(() => {
-    if (user) router.replace(user.role === "OPS_AGENT" || user.role === "ADMIN" ? "/ops" : "/family");
+    if (user) router.replace(homeFor(user.role));
   }, [user, router]);
 
   return (
@@ -25,6 +26,9 @@ export default function Home() {
       </p>
       <div className="flex flex-wrap gap-3">
         <LinkButton href="/register">Create a family account</LinkButton>
+        <Link href="/responder/register" className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50">
+          Become a local responder
+        </Link>
         <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 font-medium text-slate-800 hover:bg-slate-50">
           Sign in
         </Link>

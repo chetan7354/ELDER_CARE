@@ -21,6 +21,13 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | `APP_SECURITY_MAX_FAILED_LOGINS` | no | `5` | |
 | `APP_SECURITY_LOCKOUT_MINUTES` | no | `15` | |
 | `APP_SECURITY_INVITATION_DAYS` | no | `7` | |
+| `APP_SECURITY_REGISTRATIONS_PER_IP_PER_HOUR` | no | `10` | Sign-up abuse guard. CI raises it to 100 for the browser suite only |
+| `APP_DISPATCH_MAX_RADIUS_KM` | no | `10` | Never search farther than this, whatever a responder's own radius |
+| `APP_DISPATCH_OFFER_TIMEOUT_SECONDS` / `APP_DISPATCH_CRITICAL_OFFER_TIMEOUT_SECONDS` | no | `180` / `90` | How long one round of offers waits |
+| `APP_DISPATCH_WAVE_SIZE` / `APP_DISPATCH_CRITICAL_WAVE_SIZE` | no | `1` / `2` | Responders asked at once per round |
+| `APP_DISPATCH_MAX_WAVES` | no | `4` | Rounds before handing to the care team |
+| `APP_DISPATCH_LOCATION_MAX_AGE_HOURS` | no | `12` | Older responder locations are ignored |
+| `APP_DISPATCH_TRAVEL_SPEED_KMH` / `APP_DISPATCH_ARRIVAL_GRACE_MINUTES` | no | `15` / `15` | Rough arrival estimate (shown as an estimate) and when to alert the care team if nobody has arrived |
 | `APP_SECURITY_CORS_ALLOWED_ORIGINS` | no | `http://localhost:3000` | Comma-separated web origins |
 | `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD` | first boot only | empty | Creates the first ADMIN if none exists. Remove afterwards. |
 | `PORT` | no | `8080` | |

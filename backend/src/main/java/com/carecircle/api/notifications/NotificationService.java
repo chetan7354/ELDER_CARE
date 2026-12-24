@@ -68,6 +68,17 @@ public class NotificationService {
         return people;
     }
 
+    /** One person (e.g. a responder): in-app now, plus email if they have one. Idempotent per incident and kind. */
+    public void notifyUser(UUID userId, UUID seniorId, UUID incidentId, Message msg) {
+        User u = users.findById(userId).orElse(null);
+        if (u == null || !"ACTIVE".equals(u.getStatus())) return;
+        insert(u.getId(), seniorId, incidentId, msg, "IN_APP", "SENT", clock.instant());
+        if (u.getEmail() != null) {
+            UUID id = insert(u.getId(), seniorId, incidentId, msg, "EMAIL", "PENDING", null);
+            if (id != null) jobs.enqueue(JOB_EMAIL, Map.of("notificationId", id.toString()), clock.instant(), "email:" + id, EMAIL_MAX_ATTEMPTS);
+        }
+    }
+
     private UUID insert(UUID user, UUID senior, UUID incident, Message m, String channel, String status, Instant sentAt) {
         UUID id = UUID.randomUUID();
         int n = jdbc.sql("""
