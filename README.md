@@ -4,9 +4,12 @@ A care-coordination platform for seniors who live alone: scheduled AI voice chec
 confirmations, a missed-call safety escalation engine, family notifications, verified local
 responders, and a human operations team behind it all.
 
-> **Status:** Phase 1 (design) and Phase 2 (auth, roles, senior profiles, family, consent, audit —
-> API and web app) built and tested. Phase 3 (calling, starting with a free phone simulator) is next. Nothing here calls a real phone, sends a
-> real notification, or dispatches a real person yet. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+> **Status:** in development, with a public test site. Built and tested: sign-in and roles, senior
+> profiles, consent and audit, scheduled check-ins with retries, medicine tracking, safety alerts,
+> the family dashboard, nearest-responder dispatch and one-tap emergency booking.
+> Check-in calls run on a phone simulator with a scripted conversation, so nothing here calls a real
+> phone yet, and no real hospital or ambulance service is connected. Next: real calling, then
+> SMS, WhatsApp and push alerts. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Read first
 | Doc | What's in it |
