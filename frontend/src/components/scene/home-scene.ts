@@ -234,6 +234,8 @@ export function createHomeScene(canvas: HTMLCanvasElement) {
     resize: (w: number, h: number, dpr: number, frame: { x: number; y: number; size: number }) => {
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
       fit = h / frame.size; camera.aspect = w / h;
+      // On a tall phone the camera stands far back; the view must still reach past the house.
+      camera.far = 34 * fit + 30;
       camera.setViewOffset(w, h, w / 2 - frame.x, h / 2 - frame.y, w, h);
     },
     draw,
