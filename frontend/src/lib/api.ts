@@ -98,7 +98,8 @@ export const auth = {
     request<{ user: User }>("/bff/auth/login", "POST", { identifier, password }),
   register: (fullName: string, email: string, password: string) =>
     request<{ user: User }>("/bff/auth/register", "POST", { fullName, email, password }),
-  registerResponder: (b: { fullName: string; email: string; phone: string; password: string; city: string }) =>
+  registerResponder: (b: { fullName: string; email: string; phone: string; password: string; city: string;
+    kind: string; organisationName: string | null; hasVehicle: boolean }) =>
     request<{ user: User }>("/bff/auth/register-responder", "POST", b),
   requestPasswordReset: (email: string) =>
     request<{ message: string }>("/bff/auth/password-reset-request", "POST", { email }),
@@ -207,6 +208,7 @@ export type ResponderProfile = {
   id: string; fullName: string; phone: string; city: string; verificationStatus: string; verificationNote: string | null;
   serviceRadiusKm: number; available: boolean; latitude: number | null; longitude: number | null;
   locationAccuracyM: number | null; locationUpdatedAt: string | null; locationFresh: boolean;
+  kind: "PERSON" | "HOSPITAL"; organisationName: string | null; hasVehicle: boolean;
 };
 export type VisitView = {
   id: string; status: string; reason: string; priority: string; area: string; distanceMeters: number; etaMinutesEstimate: number;
@@ -218,6 +220,7 @@ export type ResponderAdminView = {
   id: string; fullName: string; email: string | null; phone: string; city: string; verificationStatus: string;
   verificationNote: string | null; verifiedByName: string | null; verifiedAt: string | null; available: boolean;
   locationUpdatedAt: string | null; createdAt: string; completedVisits: number;
+  kind: "PERSON" | "HOSPITAL"; organisationName: string | null; hasVehicle: boolean;
 };
 export function distanceText(m: number) {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
@@ -229,3 +232,42 @@ export function homeFor(role: Role | undefined) {
   return "/family";
 }
 export type InboxItem = { id: string; seniorId: string | null; incidentId: string | null; kind: string; title: string; body: string; createdAt: string; readAt: string | null };
+
+export type SosNeed = "ANYONE" | "HOSPITAL_RIDE" | "AMBULANCE";
+export type SosHelper = {
+  name: string; kind: "PERSON" | "HOSPITAL"; phone: string; hasVehicle: boolean; distanceMeters: number; etaMinutesEstimate: number | null;
+  latitude: number | null; longitude: number | null; locationUpdatedAt: string | null; acceptedAt: string; arrivedAt: string | null;
+};
+export type SosView = {
+  id: string; reference: string; status: "SEARCHING" | "ASSIGNED" | "ARRIVED" | "TO_HOSPITAL" | "NO_HELPER" | "COMPLETED" | "CANCELLED";
+  source: "SELF" | "FAMILY" | "SENIOR_BUTTON"; need: SosNeed; personName: string; seniorId: string | null; incidentId: string | null;
+  latitude: number | null; longitude: number | null; locationSource: "DEVICE" | "HOME" | null; createdAt: string; searchUntil: string;
+  askedPeople: number; askedHospitals: number; safetyCode: string | null; helper: SosHelper | null; hospitalName: string | null;
+  outcome: string | null; endedAt: string | null; contactPhone: string | null;
+};
+export type SosButtonView = { personName: string; current: SosView | null };
+export type SosButtonStatus = { active: boolean; createdAt: string | null; lastOpenedAt: string | null };
+export type HelperJob = {
+  id: string; status: string; need: SosNeed; forSenior: boolean; area: string | null; distanceMeters: number; etaMinutesEstimate: number;
+  offeredAt: string; acceptedAt: string | null; arrivedAt: string | null; endedAt: string | null; personName: string | null;
+  latitude: number | null; longitude: number | null; address: string | null; accessNotes: string | null; contactPhone: string | null;
+  safetyCode: string | null; hospitalName: string | null;
+};
+export type DevicePoint = { latitude: number; longitude: number; accuracyM: number };
+
+/** The parent's no-login button. The link's token travels in the body, never in a URL that gets logged. */
+export const sosButton = (action: "view" | "start" | "cancel" | "find-another", body: unknown) =>
+  request<SosButtonView>(`/bff/sos-button/${action}`, "POST", body);
+
+/** Where this phone is, or null if it can't tell in time. Never throws: help must not wait for GPS. */
+export function devicePoint(timeoutMs: number): Promise<DevicePoint | null> {
+  return new Promise((done) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return done(null);
+    const giveUp = setTimeout(() => done(null), timeoutMs + 500); // the permission question has no timeout of its own
+    navigator.geolocation.getCurrentPosition(
+      (p) => { clearTimeout(giveUp); done({ latitude: p.coords.latitude, longitude: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy) }); },
+      () => { clearTimeout(giveUp); done(null); },
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 30000 });
+  });
+}
+export const directionsUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;

@@ -6,6 +6,7 @@ import { api, SeniorSummary, label } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
 import { ErrorBox, LinkButton, Loading, StatusBadge } from "@/components/ui";
 import { AttentionList } from "@/components/attention";
+import { OpsSosList } from "@/components/sos";
 import { OpsIncidentList } from "@/components/incidents";
 
 function OpsHome() {
@@ -34,6 +35,7 @@ function OpsHome() {
         </div>
       </div>
       <p className="text-slate-600">Every profile you open is recorded in the audit log.</p>
+      <OpsSosList />
       <OpsIncidentList />
       <AttentionList />
       <ErrorBox error={error} />

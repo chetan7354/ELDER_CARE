@@ -42,6 +42,9 @@ from a secret manager (AWS Secrets Manager / SSM Parameter Store).
 | `APP_CALLS_TRANSCRIPT_RETENTION_DAYS` | no | `90` | Expiry stamped on transcripts (purge job pending) |
 | `APP_CALLS_MATERIALIZE_HOURS_AHEAD` | no | `36` | How far ahead check-ins are planned |
 
+| `APP_SOS_PEOPLE_PER_ROUND` / `APP_SOS_HOSPITALS_PER_ROUND` | no | `3` / `1` | Emergency booking: helpers and hospitals asked at once in each round |
+| `APP_SOS_ROUND_SECONDS` / `APP_SOS_SEARCH_MINUTES` | no | `30` / `10` | Wait before asking more people; when to say nobody was found |
+| `APP_SOS_HOSPITAL_RADIUS_KM` / `APP_SOS_TRAVEL_SPEED_KMH` | no | `25` / `20` | How far a hospital may be; speed for the arrival estimate |
 | `APP_INCIDENTS_FAMILY_RESPONSE_MINUTES` | no | `20` | Time the family has to respond to a welfare alert before the care team takes over |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | no | empty / `587` | Optional email alerts. Free option: Gmail with an app password (`smtp.gmail.com`, 587). Empty host → emails are recorded as "not configured", never sent. |
 | `SMTP_AUTH` / `SMTP_STARTTLS` | no | `true` / `true` | |

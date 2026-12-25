@@ -67,6 +67,14 @@ app:
     location-max-age-hours: ${APP_DISPATCH_LOCATION_MAX_AGE_HOURS:12}
     travel-speed-kmh: ${APP_DISPATCH_TRAVEL_SPEED_KMH:15}
     arrival-grace-minutes: ${APP_DISPATCH_ARRIVAL_GRACE_MINUTES:15}
+  sos:
+    # One-tap emergency booking (see SosProperties for what each value means).
+    people-per-round: ${APP_SOS_PEOPLE_PER_ROUND:3}
+    hospitals-per-round: ${APP_SOS_HOSPITALS_PER_ROUND:1}
+    round-seconds: ${APP_SOS_ROUND_SECONDS:30}
+    search-minutes: ${APP_SOS_SEARCH_MINUTES:10}
+    hospital-radius-km: ${APP_SOS_HOSPITAL_RADIUS_KM:25}
+    travel-speed-kmh: ${APP_SOS_TRAVEL_SPEED_KMH:20}
   notifications:
     # Email is optional and free with any SMTP account (e.g. a Gmail app password). Empty host = not configured.
     email-from: ${APP_NOTIFICATIONS_EMAIL_FROM:}

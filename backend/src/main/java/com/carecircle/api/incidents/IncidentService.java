@@ -41,6 +41,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class IncidentService {
     public static final String JOB_ESCALATE = "INCIDENT_ESCALATE";
+    /** Someone pressed the emergency button (see the sos module, which finds the helper). */
+    public static final String SOS_BUTTON = "SOS_BUTTON";
     private static final Map<String, Integer> RANK = Map.of("LOW", 0, "MEDIUM", 1, "HIGH", 2, "CRITICAL", 3);
 
     private final JdbcClient jdbc;
@@ -223,6 +225,12 @@ public class IncidentService {
                 .param("s", seniorId).param("d", Math.min(Math.max(days, 1), 90)).query(IncidentService::summary).list();
     }
 
+    /** For the emergency-booking module: adds what happened to the alert's timeline. */
+    @Transactional
+    public void addEvent(UUID incidentId, UUID actor, String type, String note) {
+        event(incidentId, actor, type, note);
+    }
+
     // ---------- care team ----------
 
     @Transactional
@@ -381,6 +389,9 @@ public class IncidentService {
                     ? urgent(name)
                     : new Message("HELP_REQUESTED", name + " asked for help",
                             "During today's check-in call " + name + " asked for some help. Our care team will follow up; you can see the details in CareCircle.");
+            case SOS_BUTTON -> new Message("SOS_STARTED", "EMERGENCY: " + name + " needs help now",
+                    "The emergency button was pressed for " + name + ". We are asking nearby helpers and hospitals to come. "
+                            + "Please call " + name + " now and open CareCircle to follow it live. For an ambulance call 112 or 108.");
             default -> urgent(name);
         };
     }

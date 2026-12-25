@@ -83,12 +83,13 @@ public class FamilyDashboardService {
                 .max(Comparator.comparing(Incident::resolvedAt)).orElse(null);
 
         Safety safety;
-        if (!"ACTIVE".equals(r.status())) {
-            safety = new Safety("NOT_ACTIVE", "PENDING_CONSENT".equals(r.status())
-                    ? "Check-ins haven't started: waiting for their consent" : "Check-in calls are paused", null);
-        } else if (open.stream().anyMatch(i -> "CRITICAL".equals(i.priority()))) {
+        // An emergency comes first even when calls aren't running: the emergency button works without them.
+        if (open.stream().anyMatch(i -> "CRITICAL".equals(i.priority()))) {
             safety = new Safety("EMERGENCY_IN_PROGRESS", "Possible emergency: our care team is handling it",
                     open.stream().filter(i -> "CRITICAL".equals(i.priority())).findFirst().get().createdAt());
+        } else if (!"ACTIVE".equals(r.status())) {
+            safety = new Safety("NOT_ACTIVE", "PENDING_CONSENT".equals(r.status())
+                    ? "Check-ins haven't started: waiting for their consent" : "Check-in calls are paused", null);
         } else if (open.stream().anyMatch(i -> !"REPEATED_UNANSWERED".equals(i.category()))) {
             safety = new Safety("HUMAN_ASSISTANCE_REQUESTED", "Help has been requested: our care team is following up",
                     open.stream().filter(i -> !"REPEATED_UNANSWERED".equals(i.category())).findFirst().get().createdAt());

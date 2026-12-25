@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, formatTime, InboxItem, SAFETY_LABEL, SAFETY_TONE, SeniorToday } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
+import { ActiveSosBanner } from "@/components/sos";
 import { Card, ErrorBox, LinkButton, Loading } from "@/components/ui";
 
 const TONE = {
@@ -72,6 +73,7 @@ function FamilyHome() {
         <h1 className="text-2xl font-semibold">Your family</h1>
         <LinkButton href="/family/seniors/new">Add a parent</LinkButton>
       </div>
+      <ActiveSosBanner />
       <ErrorBox error={error} />
       {inbox.some((n) => !n.readAt) && (
         <Card title="Alerts for you">

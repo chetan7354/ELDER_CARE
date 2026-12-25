@@ -25,7 +25,11 @@ public final class AuthDtos {
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Pattern(regexp = Phone.E164, message = "must be in international format, e.g. +919876543210") String phone,
             @NotBlank @Size(max = 128) String password,
-            @NotBlank @Size(max = 100) String city) {}
+            @NotBlank @Size(max = 100) String city,
+            /** PERSON (default) or HOSPITAL (a hospital or ambulance desk; organisationName required). */
+            @Pattern(regexp = "PERSON|HOSPITAL") String kind,
+            @Size(max = 200) String organisationName,
+            Boolean hasVehicle) {}
 
     public record LoginRequest(@NotBlank @Size(max = 254) String identifier, @NotBlank @Size(max = 128) String password) {}
 

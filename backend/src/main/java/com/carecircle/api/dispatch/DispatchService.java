@@ -86,6 +86,8 @@ public class DispatchService {
     public void start(UUID incidentId) {
         Inc inc = lockIncident(incidentId);
         if ("RESOLVED".equals(inc.status) || !RESTARTABLE.contains(inc.dispatchStatus)) return;
+        // A pressed emergency button runs its own, faster search (sos module). Don't send a second person.
+        if (jdbc.sql("select category = 'SOS_BUTTON' from incidents where id = :id").param("id", incidentId).query(Boolean.class).single()) return;
         if (!consent.isGranted(inc.seniorId, ConsentPurpose.RESPONDER_VISITS)) {
             setDispatch(incidentId, "NOT_ALLOWED", null);
             event(incidentId, null, "DISPATCH_NOT_ALLOWED",
@@ -179,10 +181,11 @@ public class DispatchService {
         String sql = """
                 select r.id, u.full_name, r.latitude, r.longitude, r.service_radius_km, r.location_updated_at
                 from responders r join users u on u.id = r.user_id
-                where r.verification_status = 'VERIFIED' and r.available and u.status = 'ACTIVE'
+                where r.verification_status = 'VERIFIED' and r.available and u.status = 'ACTIVE' and r.kind = 'PERSON'
                   and left(r.geohash, %d) in (:cells)
                   and r.location_updated_at > :fresh
                   and not exists (select 1 from responder_assignments a where a.responder_id = r.id and a.status in ('ACCEPTED','ARRIVED'))
+                  and not exists (select 1 from sos_offers o where o.responder_id = r.id and o.status in ('ACCEPTED','ARRIVED','TO_HOSPITAL'))
                   and not exists (select 1 from responder_assignments a where a.responder_id = r.id and a.incident_id = :inc)
                 """.formatted(p);
         List<String> queryCells = cells;
@@ -253,6 +256,9 @@ public class DispatchService {
         }
         if (!cur.expiresAt.isAfter(clock.instant())) throw ApiException.conflict("OFFER_CLOSED", "This request timed out and was offered to someone else");
         if (hasLiveVisit(o.incidentId)) throw ApiException.conflict("OFFER_CLOSED", "Someone else already accepted this visit");
+        if (responders.lockAndCheckBusy(me.id())) {
+            throw ApiException.conflict("ALREADY_ON_A_VISIT", "Finish your current visit before accepting another");
+        }
         try {
             jdbc.sql("update responder_assignments set status = 'ACCEPTED', responded_at = :now, version = version + 1 where id = :id and status = 'OFFERED'")
                     .param("now", Timestamp.from(clock.instant())).param("id", offerId).update();

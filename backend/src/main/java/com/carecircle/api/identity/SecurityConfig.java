@@ -32,6 +32,9 @@ public class SecurityConfig {
                         "/api/v1/auth/refresh", "/api/v1/auth/logout",
                         "/api/v1/auth/password-reset/request", "/api/v1/auth/password-reset/confirm").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/password-reset/availability").permitAll()
+                // The parent's one-tap button: the private link's token in the body is the credential.
+                .requestMatchers(HttpMethod.POST, "/api/v1/sos-button/view", "/api/v1/sos-button/start",
+                        "/api/v1/sos-button/cancel", "/api/v1/sos-button/find-another").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "OPS_AGENT")
                 .requestMatchers("/api/**").authenticated()
