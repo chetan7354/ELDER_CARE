@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { api, distanceText, formatTime, label, ResponderProfile, VisitView } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
-import { Button, Card, ErrorBox, Loading, Select, TextArea } from "@/components/ui";
+import { HelperSos, LiveLocation } from "@/components/helper-sos";
+import { Button, Card, Checkbox, ErrorBox, Loading, Select, TextArea } from "@/components/ui";
 
 const VERIFICATION_TEXT: Record<string, string> = {
   PENDING: "Our team is checking your identity. You will start getting requests once you are verified.",
@@ -97,6 +98,7 @@ function ResponderHome() {
   const [me, setMe] = useState<ResponderProfile | null>(null);
   const [visits, setVisits] = useState<VisitView[] | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [helping, setHelping] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
 
@@ -134,8 +136,9 @@ function ResponderHome() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Hello, {me.fullName.split(" ")[0]}</h1>
+      <h1 className="text-2xl font-semibold">Hello, {me.organisationName ?? me.fullName.split(" ")[0]}</h1>
       <ErrorBox error={error} />
+      <HelperSos onDuty={me.available} onHelping={setHelping} />
       {live.map((v) => <LiveVisitCard key={v.id} v={v} onChange={replace} />)}
       {offers.map((v) => <OfferCard key={v.id} v={v} onChange={replace} />)}
 
@@ -154,14 +157,19 @@ function ResponderHome() {
               {me.locationUpdatedAt
                 ? <>Location shared {formatTime(me.locationUpdatedAt)}{me.locationAccuracyM != null ? `, accurate to about ${me.locationAccuracyM} m` : ""}.</>
                 : <>You haven&apos;t shared your location yet.</>}
-              {!me.locationFresh && <span className="text-amber-900"> Requests only reach you if your location was shared in the last 12 hours.</span>}
+              {!me.locationFresh && <span className="text-amber-900"> {me.kind === "HOSPITAL" ? "Share it once from the hospital, so we can find you for emergencies nearby." : "Requests only reach you if your location was shared in the last 12 hours."}</span>}
             </p>
+            {me.kind === "PERSON" && me.available && <LiveLocation fast={helping} onUpdate={setMe} />}
             {locError && <p className="text-red-800">{locError}</p>}
             <div><Button variant="secondary" disabled={locBusy} onClick={updateLocation}>{locBusy ? "Getting location…" : "Share my current location"}</Button></div>
           </div>
+          {me.kind === "PERSON" && (
+            <Checkbox label="I can take someone to hospital in my vehicle" checked={me.hasVehicle}
+              onChange={async (v) => { try { setMe(await api.put<ResponderProfile>("/responder/me/vehicle", { hasVehicle: v })); } catch (e) { setError(e); } }} />
+          )}
           <Select label="How far can you travel?" value={String(me.serviceRadiusKm)}
             onChange={async (e) => { try { setMe(await api.put<ResponderProfile>("/responder/me/radius", { serviceRadiusKm: Number(e.target.value) })); } catch (err) { setError(err); } }}>
-            {[1, 2, 3, 5, 8, 10].map((k) => <option key={k} value={k}>{k} km</option>)}
+            {(me.kind === "HOSPITAL" ? [5, 10, 15, 25] : [1, 2, 3, 5, 8, 10]).map((k) => <option key={k} value={k}>{k} km</option>)}
           </Select>
         </div>
       </Card>

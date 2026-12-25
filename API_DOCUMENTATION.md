@@ -154,3 +154,22 @@ States: `SCHEDULED, CALLING, IN_CONVERSATION, RETRY_WAIT, COMPLETED, COMPLETED_W
 
 ## Health
 `GET /actuator/health` (public) — liveness/readiness groups at `/actuator/health/liveness` and `/readiness`.
+
+## Emergency booking (Phase 5b)
+One tap asks nearby verified people and hospitals at the same time; the first to accept comes.
+
+| Method | Path | Who | Notes |
+| --- | --- | --- | --- |
+| POST | `/sos` | FAMILY, RESPONDER | `{seniorId?, need: ANYONE / HOSPITAL_RIDE / AMBULANCE, latitude?, longitude?, accuracyM?, contactPhone?}` → 201. No `seniorId` = for me, at this phone's position. With `seniorId` (family) = the saved home. Pressing again returns the running request |
+| GET | `/sos/active`, `/sos/{id}` | the person, their family, staff | Live status, how many were asked, and (while helping) the helper's name, phone, distance, position on the way, and the safety code |
+| PUT | `/sos/{id}/location` | the person | Adds or corrects the position |
+| POST | `/sos/{id}/cancel`, `/sos/{id}/find-another` | the person, their family, staff | Cancel; or release a helper who isn't coming and ask others again |
+| GET / POST / DELETE | `/seniors/{id}/sos-button` | family (POST/DELETE: profile editors) | The parent's no-login button: status / new link token (returned once, old one stops) / switch off |
+| POST | `/sos-button/view`, `/start`, `/cancel`, `/find-another` | public, token in body | The parent's phone. 404 `BUTTON_OFF` when replaced or switched off |
+| GET | `/responder/sos` | RESPONDER | Requests (distance and need only) and the live job (name, place, phone only while helping) |
+| POST | `/responder/sos/{offerId}/accept`, `/decline`, `/withdraw`, `/arrive`, `/to-hospital`, `/complete` | RESPONDER | 409 `ALREADY_TAKEN`, `NO_LONGER_NEEDED`, `ALREADY_ON_A_VISIT`. `to-hospital {hospitalName?}`; `complete {outcome, note?}` |
+| PUT | `/responder/me/vehicle` | RESPONDER | `{hasVehicle}` |
+| GET | `/ops/sos` | staff | Open requests first, then the last 24 hours |
+| POST | `/ops/sos/{id}/close` | staff | `{note}`; releases the helper |
+
+`/auth/register-responder` also takes `kind (PERSON / HOSPITAL)`, `organisationName` (required for a hospital) and `hasVehicle`.

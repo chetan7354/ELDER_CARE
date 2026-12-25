@@ -187,3 +187,9 @@ See ARCHITECTURE §5.
 | Audit logs | ≥ 1 year (legal minimum), default 3 years | partitioned by month, drop old partitions |
 | Incident records | 7 years (potential legal claims) — **needs legal review** | |
 | Deleted accounts | anonymised 30 days after deletion request (48h notice per DPDP Rules before erasure) | deletion workflow (Phase 7) |
+
+## Emergency booking (Phase 5b, built — V7)
+- **responders** gains `kind (PERSON/HOSPITAL)`, `organisation_name`, `has_vehicle`. Hospitals need no fresh location and can run several emergencies at once.
+- **sos_requests**: one emergency. `source (SELF/FAMILY/SENIOR_BUTTON)`, who, `need`, position and where it came from (`DEVICE/HOME`), `status (SEARCHING/ASSIGNED/ARRIVED/TO_HOSPITAL/NO_HELPER/COMPLETED/CANCELLED)`, 4-digit `safety_code`, search round and deadline, outcome. Partial unique indexes allow one open request per person and per senior. For a senior, `incident_id` links the critical `SOS_BUTTON` alert.
+- **sos_offers**: one row per helper asked. Partial unique indexes: one active helper per request; one job at a time per person (`exclusive`).
+- **sos_buttons**: the parent's no-login link; only the token's SHA-256 is stored; one live link per senior.

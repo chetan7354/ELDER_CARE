@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, formatTime, IncidentDetail, IncidentSummary, label } from "@/lib/api";
 import { Button, Card, ErrorBox, Input, Loading, Select, TextArea } from "@/components/ui";
+import { ActiveSosBanner } from "@/components/sos";
 import { DispatchPanel } from "@/components/dispatch";
 
 const PRIORITY_STYLE: Record<string, string> = {
@@ -16,6 +17,8 @@ const DELIVERY_TEXT: Record<string, string> = {
   SENT: "Sent", PENDING: "Sending…", FAILED: "Failed", NOT_CONFIGURED: "Not set up (no email account configured)",
 };
 
+const categoryText = (c: string) => (c === "SOS_BUTTON" ? "Emergency button pressed" : label(c));
+
 export function PriorityBadge({ p }: { p: string }) {
   return <span className={`rounded-full px-3 py-1 text-sm font-semibold ${PRIORITY_STYLE[p] ?? ""}`}>{label(p)}</span>;
 }
@@ -25,7 +28,7 @@ export function IncidentRow({ i, href }: { i: IncidentSummary; href: string }) {
     <li>
       <Link href={href} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-4 hover:border-teal-400" data-testid="incident-row">
         <span className="flex flex-col">
-          <span className="font-semibold">{label(i.category)} · {i.seniorName}</span>
+          <span className="font-semibold">{categoryText(i.category)} · {i.seniorName}</span>
           <span className="text-sm text-slate-600">{i.reference} · {formatTime(i.createdAt)} · {STATUS_TEXT[i.status]}{i.assignedToName ? ` · ${i.assignedToName}` : ""}</span>
         </span>
         <PriorityBadge p={i.priority} />
@@ -85,7 +88,7 @@ export function IncidentView({ id, role }: { id: string; role: "family" | "staff
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">{label(i.category)}</h1>
+            <h1 className="text-2xl font-semibold">{categoryText(i.category)}</h1>
             <p className="text-slate-600">{i.reference} · {i.seniorName} · {d.city} · <a className="underline" href={`tel:${d.phone}`}>{d.phone}</a></p>
             <p className="text-slate-600">Raised {formatTime(i.createdAt)} from {label(i.triggerSource)}</p>
           </div>
@@ -107,6 +110,7 @@ export function IncidentView({ id, role }: { id: string; role: "family" | "staff
         )}
       </Card>
 
+      {i.category === "SOS_BUTTON" && !closed && role === "family" && <ActiveSosBanner seniorId={i.seniorId} />}
       <ErrorBox error={error} />
       {done && <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">{done}</p>}
 

@@ -84,7 +84,7 @@ public class AuthService {
         }
         User u = new User(email, req.phone(), encoder.encode(req.password()), req.fullName().trim(), Role.RESPONDER);
         users.saveAndFlush(u);
-        responders.createProfile(u.getId(), req.phone(), req.city());
+        responders.createProfile(u.getId(), req.phone(), req.city(), req.kind(), req.organisationName(), Boolean.TRUE.equals(req.hasVehicle()));
         audit.record(Entry.of(u.getId(), "RESPONDER_REGISTERED", "user", u.getId(), null));
         return issue(u, UUID.randomUUID());
     }

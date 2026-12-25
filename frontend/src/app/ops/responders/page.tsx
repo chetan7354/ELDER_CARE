@@ -18,11 +18,11 @@ function Row({ r, canVerify, onChange }: { r: ResponderAdminView; canVerify: boo
   return (
     <li className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4" data-testid="responder-row">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span><span className="font-medium">{r.fullName}</span> <span className="text-slate-600">· {r.city} · <a className="underline" href={`tel:${r.phone}`}>{r.phone}</a> · {r.email}</span></span>
+        <span><span className="font-medium">{r.organisationName ? `${r.organisationName} (hospital, contact ${r.fullName})` : r.fullName}</span> <span className="text-slate-600">· {r.city} · <a className="underline" href={`tel:${r.phone}`}>{r.phone}</a> · {r.email}</span></span>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold">{label(r.verificationStatus)}</span>
       </div>
       <span className="text-sm text-slate-600">
-        Signed up {formatTime(r.createdAt)} · {r.available ? "On duty" : "Off duty"}
+        Signed up {formatTime(r.createdAt)}{r.kind === "PERSON" && r.hasVehicle ? " · has a vehicle" : ""} · {r.available ? "On duty" : "Off duty"}
         {r.locationUpdatedAt ? ` · location shared ${formatTime(r.locationUpdatedAt)}` : " · no location shared"} · {r.completedVisits} visits done
         {r.verifiedByName ? ` · last decision by ${r.verifiedByName} ${formatTime(r.verifiedAt)}` : ""}
       </span>

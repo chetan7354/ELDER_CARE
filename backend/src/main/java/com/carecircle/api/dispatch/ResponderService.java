@@ -43,9 +43,17 @@ public class ResponderService {
 
     /** Called by sign-up in the same transaction as the user row. */
     @Transactional
-    public void createProfile(UUID userId, String phone, String city) {
-        jdbc.sql("insert into responders (id, user_id, phone_e164, city) values (:id, :u, :p, :c)")
-                .param("id", UUID.randomUUID()).param("u", userId).param("p", phone).param("c", city.trim()).update();
+    public void createProfile(UUID userId, String phone, String city, String kind, String organisation, boolean hasVehicle) {
+        boolean hospital = "HOSPITAL".equals(kind);
+        if (hospital && (organisation == null || organisation.isBlank())) {
+            throw ApiException.badRequest("ORGANISATION_REQUIRED", "Enter the hospital or ambulance service name");
+        }
+        jdbc.sql("""
+                insert into responders (id, user_id, phone_e164, city, kind, organisation_name, has_vehicle, service_radius_km)
+                values (:id, :u, :p, :c, :k, :o, :v, :r)
+                """).param("id", UUID.randomUUID()).param("u", userId).param("p", phone).param("c", city.trim())
+                .param("k", hospital ? "HOSPITAL" : "PERSON").param("o", hospital ? organisation.trim() : null)
+                .param("v", hospital || hasVehicle).param("r", hospital ? 25 : 5).update();
     }
 
     @Transactional(readOnly = true)
@@ -87,6 +95,28 @@ public class ResponderService {
         return profile(me.id());
     }
 
+    /** Whether they can drive someone to hospital. */
+    @Transactional
+    public ResponderProfile setVehicle(User user, VehicleRequest req) {
+        Self me = requireResponder(user);
+        jdbc.sql("update responders set has_vehicle = :v or kind = 'HOSPITAL', updated_at = now(), version = version + 1 where id = :id")
+                .param("v", req.hasVehicle()).param("id", me.id()).update();
+        return profile(me.id());
+    }
+
+    /**
+     * Is this person already on an emergency or a welfare visit? Locks their row, so accepting one of
+     * each at the same moment is decided one after the other (the two kinds live in different tables).
+     */
+    @Transactional
+    public boolean lockAndCheckBusy(UUID responderId) {
+        jdbc.sql("select id from responders where id = :id for update").param("id", responderId).query(UUID.class).single();
+        return jdbc.sql("""
+                select exists (select 1 from sos_offers where responder_id = :r and exclusive and status in ('ACCEPTED','ARRIVED','TO_HOSPITAL'))
+                    or exists (select 1 from responder_assignments where responder_id = :r and status in ('ACCEPTED','ARRIVED'))
+                """).param("r", responderId).query(Boolean.class).single();
+    }
+
     // ---------- care team ----------
 
     @Transactional(readOnly = true)
@@ -96,11 +126,14 @@ public class ResponderService {
                 select r.id, u.full_name, u.email, r.phone_e164, r.city, r.verification_status, r.verification_note, v.full_name,
                        r.verified_at, r.available, r.location_updated_at, r.created_at,
                        (select count(*) from responder_assignments a where a.responder_id = r.id and a.status = 'COMPLETED')
+                       + (select count(*) from sos_offers o where o.responder_id = r.id and o.status = 'COMPLETED'),
+                       r.kind, r.organisation_name, r.has_vehicle
                 from responders r join users u on u.id = r.user_id left join users v on v.id = r.verified_by
                 order by case r.verification_status when 'PENDING' then 0 when 'VERIFIED' then 1 else 2 end, r.created_at
                 """).query((rs, i) -> new ResponderAdminView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                 rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), ts(rs, 9), rs.getBoolean(10),
-                ts(rs, 11), ts(rs, 12), rs.getLong(13))).list();
+                ts(rs, 11), ts(rs, 12), rs.getLong(13),
+                rs.getString(14), rs.getString(15), rs.getBoolean(16))).list();
     }
 
     @Transactional
@@ -121,12 +154,12 @@ public class ResponderService {
 
     // ---------- helpers ----------
 
-    record Self(UUID id, String status) {}
+    public record Self(UUID id, String status, String organisation) {}
 
-    Self requireResponder(User user) {
+    public Self requireResponder(User user) {
         if (user.getRole() != Role.RESPONDER) throw ApiException.forbidden("Responders only");
-        return jdbc.sql("select id, verification_status from responders where user_id = :u").param("u", user.getId())
-                .query((rs, i) -> new Self(rs.getObject(1, UUID.class), rs.getString(2))).optional()
+        return jdbc.sql("select id, verification_status, organisation_name from responders where user_id = :u").param("u", user.getId())
+                .query((rs, i) -> new Self(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).optional()
                 .orElseThrow(() -> ApiException.notFound("Responder profile"));
     }
 
@@ -134,7 +167,8 @@ public class ResponderService {
         Instant freshAfter = clock.instant().minus(Duration.ofHours(props.locationMaxAgeHours()));
         return jdbc.sql("""
                 select r.id, u.full_name, r.phone_e164, r.city, r.verification_status, r.verification_note, r.service_radius_km,
-                       r.available, r.latitude, r.longitude, r.location_accuracy_m, r.location_updated_at
+                       r.available, r.latitude, r.longitude, r.location_accuracy_m, r.location_updated_at,
+                       r.kind, r.organisation_name, r.has_vehicle
                 from responders r join users u on u.id = r.user_id where r.id = :id
                 """).param("id", id).query((rs, i) -> {
                     Instant at = ts(rs, 12);
@@ -143,7 +177,8 @@ public class ResponderService {
                     return new ResponderProfile(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
                             rs.getString(5), rs.getString(6), rs.getBigDecimal(7).doubleValue(), rs.getBoolean(8),
                             lat == null ? null : lat.doubleValue(), lng == null ? null : lng.doubleValue(), acc, at,
-                            at != null && at.isAfter(freshAfter));
+                            at != null && ("HOSPITAL".equals(rs.getString(13)) || at.isAfter(freshAfter)),
+                            rs.getString(13), rs.getString(14), rs.getBoolean(15));
                 }).single();
     }
 

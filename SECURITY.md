@@ -77,3 +77,10 @@ and are covered by tests.
 
 ## 5. Reporting a vulnerability
 Until a security contact exists, report privately to the repository owner. Do not open public issues for vulnerabilities.
+
+## Emergency booking
+- Only helpers and hospitals verified by the care team are asked. Before accepting they see distance and need only; name, place, access notes and phone appear after accepting and disappear when the job ends.
+- The helper's position is shown only on the way, only to the person, their family and the care team. Both sides see the same 4-digit code, to check the right helper is at the door.
+- The parent's button is a bearer link: whoever holds it can ask for help for that one senior and see that request (including the assigned helper's phone), nothing else. It sits after `#` in the URL and travels in request bodies, so it is not in server logs. Family can replace or switch it off. Presses are limited per senior; wrong tokens per IP.
+- A family member can press for a parent without recorded `RESPONDER_VISITS` consent, because it is an emergency. Each press is audited. **Needs legal review** (DPDP basis for medical emergencies).
+- The live map loads tiles from openstreetmap.org, which therefore sees roughly which area is viewed. Use a contracted tile provider before launch.

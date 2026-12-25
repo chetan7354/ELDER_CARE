@@ -18,7 +18,9 @@ public final class ResponderDtos {
     public record ResponderProfile(UUID id, String fullName, String phone, String city, String verificationStatus,
                                    String verificationNote, double serviceRadiusKm, boolean available,
                                    Double latitude, Double longitude, Integer locationAccuracyM, Instant locationUpdatedAt,
-                                   boolean locationFresh) {}
+                                   boolean locationFresh, String kind, String organisationName, boolean hasVehicle) {}
+
+    public record VehicleRequest(@NotNull Boolean hasVehicle) {}
 
     public record AvailabilityRequest(@NotNull Boolean available) {}
 
@@ -32,7 +34,8 @@ public final class ResponderDtos {
     /** Care-team view for verification. */
     public record ResponderAdminView(UUID id, String fullName, String email, String phone, String city, String verificationStatus,
                                      String verificationNote, String verifiedByName, Instant verifiedAt, boolean available,
-                                     Instant locationUpdatedAt, Instant createdAt, long completedVisits) {}
+                                     Instant locationUpdatedAt, Instant createdAt, long completedVisits,
+                                     String kind, String organisationName, boolean hasVehicle) {}
 
     public record VerifyRequest(
             @NotNull @Pattern(regexp = "VERIFIED|SUSPENDED|REJECTED") String status,

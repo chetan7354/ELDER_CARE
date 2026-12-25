@@ -34,6 +34,9 @@ public class DispatchController {
     @PutMapping("/responder/me/radius")
     public ResponderProfile radius(@Valid @RequestBody RadiusRequest req) { return responders.setRadius(current.require(), req); }
 
+    @PutMapping("/responder/me/vehicle")
+    public ResponderProfile vehicle(@Valid @RequestBody VehicleRequest req) { return responders.setVehicle(current.require(), req); }
+
     @GetMapping("/responder/visits")
     public List<VisitView> visits() { return dispatch.myVisits(current.require()); }
 

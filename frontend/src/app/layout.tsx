@@ -14,8 +14,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-screen antialiased">
         {process.env.NEXT_PUBLIC_TEST_SITE === "true" && (
           <div role="note" className="bg-amber-100 px-4 py-2 text-center text-base font-medium text-amber-950">
-            Test version: phone calls are simulated and nothing reaches a real person. Please don&apos;t enter real
-            health information.
+            Test version: phone calls are simulated and no real ambulance is connected. In a real emergency call 112.
+            Please don&apos;t enter real health information.
           </div>
         )}
         <SessionProvider>

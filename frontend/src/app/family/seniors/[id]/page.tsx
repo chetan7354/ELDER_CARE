@@ -10,6 +10,7 @@ import { CheckinHistory, ScheduleSection } from "@/components/checkins";
 import { MedicationsSection } from "@/components/medications";
 import { SeniorAlertsSection } from "@/components/incidents";
 import { HomeLocationSection } from "@/components/dispatch";
+import { SosButtonSection } from "@/components/sos-button-section";
 import { ConsentSection, ContactsSection, FamilySection, HealthSection, statusExplanation } from "@/components/senior-sections";
 
 function SeniorPage() {
@@ -36,6 +37,7 @@ function SeniorPage() {
         {s.accessNotes && <p className="mt-3 text-slate-700"><span className="font-medium">Access notes:</span> {s.accessNotes}</p>}
       </Card>
       <SeniorAlertsSection seniorId={s.id} />
+      <SosButtonSection senior={s} />
       <HomeLocationSection senior={s} onSaved={setS} />
       {s.status !== "PENDING_CONSENT" && <CheckinHistory seniorId={s.id} />}
       {s.myAccess.canViewHealth && <MedicationsSection senior={s} />}
