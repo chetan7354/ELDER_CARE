@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { auth } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { Button, Card, Checkbox, ErrorBox, Input, Select, fieldError } from "@/components/ui";
+import { AuthFrame } from "@/components/auth-frame";
+import { Button, Checkbox, ErrorBox, Input, Select, fieldError } from "@/components/ui";
 
 export default function ResponderRegisterPage() {
   const router = useRouter();
@@ -29,14 +30,13 @@ export default function ResponderRegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <Card title="Join as a helper or hospital">
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <p className="text-slate-700">
+    <AuthFrame title="Join as a helper or hospital" aside="Someone near you may only need a knock on the door." intro={
+          <p>
             Helpers go to people near them who press the emergency button, or who can&apos;t be reached by their family.
             You are not expected to give medical care. Our team verifies you before you receive any request.
             When you accept, the person sees your name, phone number and live position until you reach them.
-          </p>
+          </p>}>
+        <form onSubmit={submit} className="flex flex-col gap-5">
           <ErrorBox error={error} />
           <Select label="I am joining as" value={f.kind} onChange={set("kind")}>
             <option value="PERSON">A person who can help</option>
@@ -51,10 +51,9 @@ export default function ResponderRegisterPage() {
           <Input label="Password" type="password" autoComplete="new-password" required minLength={10} value={f.password} onChange={set("password")}
             hint="At least 10 characters." />
           {!hospital && <Checkbox label="I can take someone to hospital in my vehicle" checked={hasVehicle} onChange={setHasVehicle} />}
-          <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Sign up"}</Button>
-          <p className="text-slate-700">Already registered? <Link className="text-teal-800 underline" href="/login">Sign in</Link></p>
+          <Button type="submit" className="btn-lg" disabled={busy}>{busy ? "Creating…" : "Sign up"}</Button>
+          <p className="text-body">Already registered? <Link className="link" href="/login">Sign in</Link></p>
         </form>
-      </Card>
-    </div>
+    </AuthFrame>
   );
 }

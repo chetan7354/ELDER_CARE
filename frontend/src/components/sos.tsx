@@ -20,7 +20,7 @@ const OUTCOME_TEXT: Record<string, string> = {
 
 /** Always on screen in an emergency: the phone numbers that don't depend on us. */
 export function CallNow() {
-  const cls = "inline-flex min-h-14 flex-1 items-center justify-center rounded-lg border-2 border-red-700 bg-white px-3 text-lg font-bold text-red-800 hover:bg-red-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-red-700";
+  const cls = "btn btn-lg btn-danger flex-1";
   return (
     <div className="flex gap-3">
       <a className={cls} href="tel:112">Call 112</a>
@@ -54,31 +54,39 @@ export function SosPress({ usesDevice, onSend }: { usesDevice: boolean; onSend: 
 
   if (left !== null) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl bg-red-700 p-6 text-center text-white" role="alert">
-        <p className="text-xl font-semibold">Asking for help in</p>
-        <p className="text-7xl font-bold tabular-nums" data-testid="sos-countdown">{left}</p>
-        <button className="min-h-16 w-full rounded-xl bg-white text-xl font-bold text-red-800" onClick={() => { point.current = null; setLeft(null); }}>
+      <div className="flex flex-col items-center gap-5 rounded-[2.5rem] bg-alarm p-6 text-center text-white sm:p-8" role="alert">
+        <p className="title text-2xl">Asking for help in</p>
+        <div className="relative grid size-52 place-items-center">
+          <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" fill="none" strokeWidth="6" strokeLinecap="round">
+            <circle cx="50" cy="50" r="45" stroke="rgb(255 255 255 / 0.25)" />
+            <circle cx="50" cy="50" r="45" stroke="#fff" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - left / COUNTDOWN} className="transition-[stroke-dashoffset] duration-1000 ease-linear" />
+          </svg>
+          <p className="display text-8xl tabular-nums" data-testid="sos-countdown">{left}</p>
+        </div>
+        <button className="btn btn-lg btn-quiet min-h-18 w-full text-xl text-alarm-ink focus-visible:outline-white" onClick={() => { point.current = null; setLeft(null); }}>
           Stop, I pressed by mistake
         </button>
-        <button className="min-h-11 px-4 text-lg underline" onClick={() => void send()}>Send now</button>
+        <button className="min-h-12 rounded-full px-6 text-lg font-semibold underline underline-offset-4 focus-visible:outline-white" onClick={() => void send()}>Send now</button>
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-5">
       {error ? <ErrorBox error={error} /> : null}
+      <div className="dome-well mx-auto w-full max-w-80">
       <button disabled={sending} data-testid="sos-press"
         onClick={() => { if (usesDevice) point.current = devicePoint(10000); setLeft(COUNTDOWN); }}
-        className="mx-auto flex aspect-square w-full max-w-72 flex-col items-center justify-center rounded-full border-8 border-red-200 bg-red-700 text-white shadow-lg hover:bg-red-800 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-red-700 disabled:bg-red-900">
-        <span className="text-4xl font-bold">{sending ? "Sending…" : "HELP"}</span>
-        <span className="mt-1 text-2xl">मदद चाहिए</span>
+        className="dome flex aspect-square w-full flex-col items-center justify-center focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-alarm">
+        <span className={`display ${sending ? "text-4xl" : "text-7xl"}`}>{sending ? "Sending…" : "HELP"}</span>
+        <span className="mt-1 text-3xl font-semibold" lang="hi">मदद चाहिए</span>
       </button>
+      </div>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-medium">What do you need?</legend>
+        <legend className="title mb-3 text-xl">What do you need?</legend>
         {(Object.keys(NEED_TEXT) as SosNeed[]).map((n) => (
-          <label key={n} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 bg-white px-4 py-2 ${need === n ? "border-red-700" : "border-slate-300"}`}>
-            <input type="radio" name="need" className="h-5 w-5 accent-red-700" checked={need === n} onChange={() => setNeed(n)} />
-            <span><span className="font-semibold">{NEED_TEXT[n].title}</span> <span className="text-slate-600">· {NEED_TEXT[n].hint}</span></span>
+          <label key={n} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border-2 px-4 py-2 transition-colors ${need === n ? "border-alarm bg-alarm-wash" : "border-line-strong bg-white"}`}>
+            <input type="radio" name="need" className="size-6 flex-none accent-alarm" checked={need === n} onChange={() => setNeed(n)} />
+            <span><span className="text-lg font-semibold">{NEED_TEXT[n].title}</span> <span className="block text-body" lang="hi">{NEED_TEXT[n].hint}</span></span>
           </label>
         ))}
       </fieldset>
@@ -98,12 +106,12 @@ function ago(iso: string, now: number) {
 }
 
 function Headline({ tone, title, hindi, children }: { tone: "red" | "amber" | "teal"; title: string; hindi?: string; children?: ReactNode }) {
-  const c = { red: "border-red-700 bg-red-50 text-red-950", amber: "border-amber-500 bg-amber-50 text-amber-950", teal: "border-teal-700 bg-teal-50 text-teal-950" }[tone];
+  const c = { red: "bg-alarm text-white", amber: "bg-lamp-wash text-lamp-ink", teal: "bg-peacock-deep text-white" }[tone];
   return (
-    <div className={`rounded-xl border-2 p-4 ${c}`} role="status">
-      <p className="text-2xl font-bold" data-testid="sos-status">{title}</p>
-      {hindi && <p className="text-lg">{hindi}</p>}
-      {children}
+    <div className={`rounded-[2rem] p-6 sm:p-7 ${c}`} role="status">
+      <p className="display text-4xl" data-testid="sos-status">{title}</p>
+      {hindi && <p className="mt-1.5 text-xl font-semibold" lang="hi">{hindi}</p>}
+      {children && <div className="mt-3 text-lg">{children}</div>}
     </div>
   );
 }
@@ -116,6 +124,8 @@ export type SosActions = {
 
 /** One running emergency, for the person, their family or the care team. "me" = this is the person's own phone. */
 export function SosLive({ s, me, actions }: { s: SosView; me: boolean; actions: SosActions }) {
+  // The button may have been pressed further down the page; the answer is at the top.
+  useEffect(() => { window.scrollTo({ top: 0 }); }, []);
   const now = useNow();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -164,14 +174,14 @@ export function SosLive({ s, me, actions }: { s: SosView; me: boolean; actions: 
               </p>
             )}
           </Headline>
-          <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-slate-300 bg-white p-4">
+          <div className="flex items-center justify-between gap-3 rounded-[2rem] border-2 border-line-strong bg-white px-6 py-5">
             <div>
-              <p className="font-semibold">Safety code</p>
-              <p className="text-sm text-slate-600">Ask the helper for this code before letting them in.</p>
+              <p className="title text-xl">Safety code</p>
+              <p className="text-sm text-soft">Ask the helper for this code before letting them in.</p>
             </div>
-            <p className="text-4xl font-bold tracking-widest" data-testid="safety-code">{s.safetyCode}</p>
+            <p className="text-5xl font-bold tracking-widest" data-testid="safety-code">{s.safetyCode}</p>
           </div>
-          <a className="inline-flex min-h-14 items-center justify-center rounded-lg bg-teal-700 px-4 text-lg font-bold text-white hover:bg-teal-800" href={`tel:${h.phone}`}>Call {h.name}</a>
+          <a className="btn btn-lg" href={`tel:${h.phone}`}>Call {h.name}</a>
         </>
       )}
       {s.latitude != null && s.longitude != null && s.status !== "TO_HOSPITAL" && s.status !== "ARRIVED" && (
@@ -179,13 +189,13 @@ export function SosLive({ s, me, actions }: { s: SosView; me: boolean; actions: 
       )}
       <ErrorBox error={error} />
       <CallNow />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3">
         {actions.shareLocation && s.latitude == null && <Button disabled={busy} onClick={() => run(actions.shareLocation!)}>{busy ? "Getting location…" : "Send my location"}</Button>}
         {s.status === "NO_HELPER" && s.latitude != null && actions.again && <Button disabled={busy} onClick={actions.again}>Search again</Button>}
         {s.status === "ASSIGNED" && <Button variant="secondary" disabled={busy} onClick={() => run(actions.findAnother)}>Not coming? Find someone else</Button>}
         {!confirming ? <Button variant="secondary" disabled={busy} onClick={() => setConfirming(true)}>Cancel request</Button> : (
-          <div className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-slate-300 bg-white p-3">
-            <span className="font-medium">{me ? "Are you safe now? The helper will be told not to come." : "Are they safe now? The helper will be told not to come."}</span>
+          <div className="flex w-full flex-wrap items-center gap-3 rounded-[1.75rem] border-2 border-line-strong bg-white p-5">
+            <span className="text-lg font-semibold">{me ? "Are you safe now? The helper will be told not to come." : "Are they safe now? The helper will be told not to come."}</span>
             <Button variant="danger" disabled={busy} onClick={() => run(actions.cancel)}>Yes, cancel</Button>
             <Button disabled={busy} onClick={() => setConfirming(false)}>No, keep it</Button>
           </div>
@@ -212,9 +222,9 @@ export function ActiveSosBanner({ seniorId }: { seniorId?: string }) {
   }, []);
   return items.filter((s) => !seniorId || s.seniorId === seniorId).map((s) => (
     <Link key={s.id} href={s.seniorId ? `/emergency?for=${s.seniorId}` : "/emergency"} data-testid="active-sos"
-      className="block rounded-xl border-2 border-red-700 bg-red-700 p-4 text-white hover:bg-red-800">
-      <span className="block text-lg font-bold">Emergency: {s.source === "SELF" ? "your request" : s.personName}</span>
-      <span className="block">{s.helper ? `${s.helper.name} accepted. ` : s.status === "SEARCHING" ? "Finding a helper. " : "No helper yet. "}Follow live →</span>
+      className="block rounded-[1.75rem] bg-alarm px-6 py-5 text-white transition-colors hover:bg-alarm-deep focus-visible:outline-alarm">
+      <span className="title block text-2xl">Emergency: {s.source === "SELF" ? "your request" : s.personName}</span>
+      <span className="mt-1 block text-lg">{s.helper ? `${s.helper.name} accepted. ` : s.status === "SEARCHING" ? "Finding a helper. " : "No helper yet. "}Follow live →</span>
     </Link>
   ));
 }
@@ -235,8 +245,8 @@ export function OpsSosList() {
   return (
     <Card title={`Emergency requests (${open} open)`}>
       <ErrorBox error={error} />
-      {items?.length === 0 && <p className="text-slate-600">None in the last 24 hours.</p>}
-      <ul className="flex flex-col gap-3">{items?.map((s) => <OpsSosRow key={s.id} s={s} onChange={replace} />)}</ul>
+      {items?.length === 0 && <p className="text-soft">None in the last 24 hours.</p>}
+      <ul className="flex flex-col gap-4">{items?.map((s) => <OpsSosRow key={s.id} s={s} onChange={replace} />)}</ul>
     </Card>
   );
 }
@@ -245,9 +255,9 @@ function OpsSosRow({ s, onChange }: { s: SosView; onChange: (v: SosView) => void
   const [note, setNote] = useState("");
   const [error, setError] = useState<unknown>(null);
   return (
-    <li className={`rounded-lg border-2 p-4 ${s.endedAt ? "border-slate-200" : s.helper ? "border-teal-700" : "border-red-700 bg-red-50"}`} data-testid="ops-sos">
-      <p className="font-semibold">{s.personName} · {label(s.status)} · {NEED_TEXT[s.need].title}</p>
-      <p className="text-sm text-slate-700">
+    <li className={`rounded-2xl p-5 ${s.endedAt ? "bg-sunk/60" : s.helper ? "bg-peacock-wash" : "bg-alarm-wash ring-2 ring-alarm"}`} data-testid="ops-sos">
+      <p className="mb-1 text-lg font-bold">{s.personName} · {label(s.status)} · {NEED_TEXT[s.need].title}</p>
+      <p className="text-sm text-body">
         {s.reference} · {formatTime(s.createdAt)} · people asked: {s.askedPeople}, hospitals asked: {s.askedHospitals}
         {s.contactPhone && <> · <a className="underline" href={`tel:${s.contactPhone}`}>{s.contactPhone}</a></>}
         {s.latitude != null && <> · <a className="underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}`}>Map</a></>}
@@ -258,8 +268,8 @@ function OpsSosRow({ s, onChange }: { s: SosView; onChange: (v: SosView) => void
       <ErrorBox error={error} />
       {!s.endedAt && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-sm font-medium">Close this request</summary>
-          <form className="mt-2 flex flex-col gap-2" onSubmit={async (e) => { e.preventDefault(); setError(null); try { onChange(await api.post<SosView>(`/ops/sos/${s.id}/close`, { note })); } catch (x) { setError(x); } }}>
+          <summary className="min-h-8 font-semibold">Close this request</summary>
+          <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => { e.preventDefault(); setError(null); try { onChange(await api.post<SosView>(`/ops/sos/${s.id}/close`, { note })); } catch (x) { setError(x); } }}>
             <TextArea label="Why is this request being closed?" required maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
             <div><Button type="submit" variant="danger" disabled={!note.trim()}>Close and release the helper</Button></div>
           </form>

@@ -16,7 +16,7 @@ export function RequireAuth({ roles, children }: { roles: Role[]; children: Reac
   }, [loading, user, router]);
   if (loading || !user) return <Loading />;
   if (!roles.includes(user.role)) {
-    return <p className="text-slate-700">This area isn&apos;t available for your account.</p>;
+    return <p className="text-lg text-body">This area isn&apos;t available for your account.</p>;
   }
   return <>{children}</>;
 }

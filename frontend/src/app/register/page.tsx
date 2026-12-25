@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 import { auth } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { Button, Card, ErrorBox, Input, fieldError } from "@/components/ui";
+import { AuthFrame } from "@/components/auth-frame";
+import { Button, ErrorBox, Input, fieldError } from "@/components/ui";
 
 function RegisterForm() {
   const router = useRouter();
@@ -34,8 +35,7 @@ function RegisterForm() {
   }
 
   return (
-    <Card title="Create a family account">
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form onSubmit={submit} className="flex flex-col gap-5">
         <ErrorBox error={error} />
         <Input label="Your full name" autoComplete="name" required value={fullName}
           onChange={(e) => setFullName(e.target.value)} error={fieldError(error, "fullName")} />
@@ -43,13 +43,12 @@ function RegisterForm() {
           onChange={(e) => setEmail(e.target.value)} error={fieldError(error, "email")} />
         <Input label="Password" type="password" autoComplete="new-password" required minLength={10} value={password}
           onChange={(e) => setPassword(e.target.value)} hint="At least 10 characters. Avoid your name or common passwords." />
-        <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create account"}</Button>
-        <p className="text-slate-700">Already registered? <Link className="text-teal-800 underline" href="/login">Sign in</Link></p>
+        <Button type="submit" className="btn-lg" disabled={busy}>{busy ? "Creating…" : "Create account"}</Button>
+        <p className="text-body">Already registered? <Link className="link" href="/login">Sign in</Link></p>
       </form>
-    </Card>
   );
 }
 
 export default function RegisterPage() {
-  return <div className="mx-auto max-w-md"><Suspense><RegisterForm /></Suspense></div>;
+  return <AuthFrame title="Create a family account" aside="No call is made until your parent has said yes."><Suspense><RegisterForm /></Suspense></AuthFrame>;
 }

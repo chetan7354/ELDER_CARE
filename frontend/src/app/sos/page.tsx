@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ApiError, sosButton, SosButtonView, SosView } from "@/lib/api";
 import { CallNow, SosLive, SosPress } from "@/components/sos";
-import { ErrorBox, Loading } from "@/components/ui";
+import { ErrorBox, Loading, Page as Frame } from "@/components/ui";
 
 const onHash = (f: () => void) => { window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); };
 
@@ -29,10 +29,10 @@ export default function ParentButtonPage() {
   const off = token === "" || (error instanceof ApiError && error.code === "BUTTON_OFF");
   const current: SosView | null = v?.current && v.current.id !== dismissed ? v.current : null;
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-5">
-      {v && !off && <h1 className="text-2xl font-semibold">{v.personName}</h1>}
+    <Frame size="sm" still><div className="flex flex-col gap-6">
+      {v && !off && <h1 className="display text-3xl">{v.personName}</h1>}
       {off ? (
-        <p role="alert" className="rounded-lg border-2 border-red-700 bg-red-50 p-4 text-lg text-red-900">
+        <p role="alert" className="rounded-[2rem] bg-alarm-wash p-6 text-xl font-medium text-alarm-ink">
           This emergency button is switched off. Ask your family for a new link. In an emergency call 112.
         </p>
       ) : <ErrorBox error={error} />}
@@ -48,6 +48,6 @@ export default function ParentButtonPage() {
         <SosPress usesDevice onSend={async (need, at) => setV(await sosButton("start", { token, need, ...(at ?? {}) }))} />
       ))}
       {(!current || current.endedAt) && <CallNow />}
-    </div>
+    </div></Frame>
   );
 }

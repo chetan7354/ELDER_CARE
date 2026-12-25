@@ -17,14 +17,14 @@ const DISPATCH_TEXT: Record<string, string> = {
   ADDRESS_PROBLEM: "The responder couldn't find the address. The care team is checking it",
 };
 const OFFER_TEXT: Record<string, { text: string; tone: string }> = {
-  OFFERED: { text: "Waiting for answer", tone: "bg-amber-100 text-amber-900" },
-  ACCEPTED: { text: "On the way", tone: "bg-teal-100 text-teal-900" },
-  ARRIVED: { text: "At the address", tone: "bg-teal-100 text-teal-900" },
-  COMPLETED: { text: "Visit done", tone: "bg-teal-700 text-white" },
-  DECLINED: { text: "Can't go", tone: "bg-slate-200 text-slate-800" },
-  EXPIRED: { text: "No answer in time", tone: "bg-slate-200 text-slate-800" },
-  CANCELLED: { text: "Not needed", tone: "bg-slate-100 text-slate-600" },
-  WITHDRAWN: { text: "Couldn't make it", tone: "bg-slate-200 text-slate-800" },
+  OFFERED: { text: "Waiting for answer", tone: "bg-lamp-wash text-lamp-ink" },
+  ACCEPTED: { text: "On the way", tone: "bg-peacock-wash text-peacock-deep" },
+  ARRIVED: { text: "At the address", tone: "bg-peacock-wash text-peacock-deep" },
+  COMPLETED: { text: "Visit done", tone: "bg-peacock text-white" },
+  DECLINED: { text: "Can't go", tone: "bg-sunk text-ink" },
+  EXPIRED: { text: "No answer in time", tone: "bg-sunk text-ink" },
+  CANCELLED: { text: "Not needed", tone: "bg-sunk text-soft" },
+  WITHDRAWN: { text: "Couldn't make it", tone: "bg-sunk text-ink" },
 };
 const RESTARTABLE = new Set(["NO_RESPONDER", "ADDRESS_PROBLEM", "NO_LOCATION", "NOT_ALLOWED"]);
 
@@ -41,26 +41,26 @@ export function DispatchPanel({ d, staff, onChange }: { d: IncidentDetail; staff
   return (
     <Card title="Local responder">
       <div className="flex flex-col gap-3" data-testid="dispatch-panel">
-        <p className="font-medium" data-testid="dispatch-status">{DISPATCH_TEXT[d.dispatchStatus] ?? label(d.dispatchStatus)}</p>
-        <p className="text-sm text-slate-600">
+        <p className="title text-xl" data-testid="dispatch-status">{DISPATCH_TEXT[d.dispatchStatus] ?? label(d.dispatchStatus)}</p>
+        <p className="text-sm text-soft">
           We ask the nearest CareCircle-verified responder who is on duty first. If they don&apos;t answer in time or can&apos;t go,
           we ask the next nearest. Responders do welfare visits, not medical care. Distances are straight-line and approximate.
         </p>
         {[...rounds.entries()].map(([wave, offers]) => (
-          <div key={wave} className="rounded-lg border border-slate-200 p-3">
-            <p className="mb-2 text-sm font-semibold text-slate-700">Round {wave}</p>
+          <div key={wave} className="rounded-2xl bg-sunk/60 p-4">
+            <p className="mb-3 text-sm font-semibold text-soft">Round {wave}</p>
             <ol className="flex flex-col gap-2">
               {offers.map((o) => {
-                const s = OFFER_TEXT[o.status] ?? { text: label(o.status), tone: "bg-slate-100" };
+                const s = OFFER_TEXT[o.status] ?? { text: label(o.status), tone: "bg-sunk" };
                 return (
                   <li key={o.id} className="flex flex-col gap-1" data-testid="dispatch-offer">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{o.responderName}</span>
-                      <span className="text-slate-600">· {distanceText(o.distanceMeters)} away</span>
-                      {staff && o.responderPhone && <a className="text-teal-800 underline" href={`tel:${o.responderPhone}`}>{o.responderPhone}</a>}
-                      <span className={`rounded-full px-2 py-0.5 text-sm font-medium ${s.tone}`}>{s.text}</span>
+                      <span className="text-lg font-semibold">{o.responderName}</span>
+                      <span className="text-soft">· {distanceText(o.distanceMeters)} away</span>
+                      {staff && o.responderPhone && <a className="link" href={`tel:${o.responderPhone}`}>{o.responderPhone}</a>}
+                      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.tone}`}>{s.text}</span>
                     </div>
-                    <span className="text-sm text-slate-600">
+                    <span className="text-sm text-soft">
                       Asked {formatTime(o.offeredAt)}
                       {o.status === "OFFERED" ? ` · answer by ${formatTime(o.expiresAt)}` : ""}
                       {o.respondedAt && o.status !== "OFFERED" ? ` · replied ${formatTime(o.respondedAt)}` : ""}
@@ -68,7 +68,7 @@ export function DispatchPanel({ d, staff, onChange }: { d: IncidentDetail; staff
                       {o.completedAt ? ` · finished ${formatTime(o.completedAt)}` : ""}
                     </span>
                     {o.outcome && <span className="text-sm"><strong>{label(o.outcome)}</strong>{o.outcomeNote ? `: ${o.outcomeNote}` : ""}</span>}
-                    {staff && o.reason && <span className="text-sm text-slate-600">Reason: {o.reason}</span>}
+                    {staff && o.reason && <span className="text-sm text-soft">Reason: {o.reason}</span>}
                   </li>
                 );
               })}
@@ -83,7 +83,7 @@ export function DispatchPanel({ d, staff, onChange }: { d: IncidentDetail; staff
               try { await api.post(`/incidents/${d.incident.id}/dispatch/retry`, {}); onChange(await api.get<IncidentDetail>(`/incidents/${d.incident.id}`)); }
               catch (e) { setError(e); } finally { setBusy(false); }
             }}>Search for a responder again</Button>
-            <p className="mt-1 text-sm text-slate-600">People already asked for this alert are skipped. Fix the address or consent first if that was the problem.</p>
+            <p className="mt-1 text-sm text-soft">People already asked for this alert are skipped. Fix the address or consent first if that was the problem.</p>
           </div>
         )}
       </div>
@@ -131,13 +131,13 @@ export function HomeLocationSection({ senior, onSaved }: { senior: SeniorDetail;
       <div className="flex flex-col gap-3">
         <p data-testid="home-location">{a.latitude != null
           ? <>Set ({a.latitude}, {a.longitude}). We use it to find the nearest responder if nobody can reach them.</>
-          : <span className="text-amber-900">Not set. Without it we can&apos;t send the nearest responder; our care team will have to arrange visits by phone.</span>}</p>
-        {msg && <p role="status" className="text-slate-800">{msg}</p>}
+          : <span className="text-lamp-ink">Not set. Without it we can&apos;t send the nearest responder; our care team will have to arrange visits by phone.</span>}</p>
+        {msg && <p role="status" className="text-ink">{msg}</p>}
         <ErrorBox error={error} />
         {open && (
-          <div className="flex flex-col gap-3 rounded-lg border border-slate-200 p-4">
+          <div className="flex flex-col items-start gap-4 rounded-2xl bg-sunk/60 p-4 sm:p-5">
             <Button disabled={busy} onClick={fromPhone}>Use this phone&apos;s location (I&apos;m at their home now)</Button>
-            <p className="text-sm text-slate-600">Or, in Google Maps, long-press their home, copy the two numbers shown and paste them here.</p>
+            <p className="text-sm text-soft">Or, in Google Maps, long-press their home, copy the two numbers shown and paste them here.</p>
             <div className="flex flex-wrap items-end gap-2">
               <Input label="Latitude, longitude" value={text} onChange={(e) => setText(e.target.value)} placeholder="26.912434, 75.787270" />
               <Button variant="secondary" disabled={busy || !text.trim()} onClick={fromText}>Save</Button>

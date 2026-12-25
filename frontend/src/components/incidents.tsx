@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, formatTime, IncidentDetail, IncidentSummary, label } from "@/lib/api";
-import { Button, Card, ErrorBox, Input, Loading, Select, TextArea } from "@/components/ui";
+import { Arrow, Button, Card, ErrorBox, Input, Loading, Note, Select, TextArea } from "@/components/ui";
 import { ActiveSosBanner } from "@/components/sos";
 import { DispatchPanel } from "@/components/dispatch";
 
 const PRIORITY_STYLE: Record<string, string> = {
-  CRITICAL: "bg-red-700 text-white", HIGH: "bg-amber-600 text-white", MEDIUM: "bg-amber-100 text-amber-900", LOW: "bg-slate-200 text-slate-800",
+  CRITICAL: "bg-alarm text-white", HIGH: "bg-lamp text-ink", MEDIUM: "bg-lamp-wash text-lamp-ink", LOW: "bg-sunk text-ink",
 };
 const STATUS_TEXT: Record<string, string> = {
   OPEN: "Waiting for family", ESCALATED: "Care team handling", RESOLVED: "Closed",
@@ -26,12 +26,12 @@ export function PriorityBadge({ p }: { p: string }) {
 export function IncidentRow({ i, href }: { i: IncidentSummary; href: string }) {
   return (
     <li>
-      <Link href={href} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-4 hover:border-teal-400" data-testid="incident-row">
-        <span className="flex flex-col">
-          <span className="font-semibold">{categoryText(i.category)} · {i.seniorName}</span>
-          <span className="text-sm text-slate-600">{i.reference} · {formatTime(i.createdAt)} · {STATUS_TEXT[i.status]}{i.assignedToName ? ` · ${i.assignedToName}` : ""}</span>
+      <Link href={href} className="row-link flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface p-4" data-testid="incident-row">
+        <span className="flex min-w-0 flex-1 basis-60 flex-col">
+          <span className="text-lg font-semibold">{categoryText(i.category)} · {i.seniorName}</span>
+          <span className="text-sm text-soft">{i.reference} · {formatTime(i.createdAt)} · {STATUS_TEXT[i.status]}{i.assignedToName ? ` · ${i.assignedToName}` : ""}</span>
         </span>
-        <PriorityBadge p={i.priority} />
+        <span className="flex items-center gap-3"><PriorityBadge p={i.priority} /><Arrow /></span>
       </Link>
     </li>
   );
@@ -52,7 +52,7 @@ export function OpsIncidentList() {
     <Card title={`Open incidents${items ? ` (${items.length})` : ""}`}>
       <ErrorBox error={error} />
       {!items && !error && <Loading />}
-      {items?.length === 0 && <p className="text-slate-600">No open incidents.</p>}
+      {items?.length === 0 && <p className="text-soft">No open incidents.</p>}
       <ul className="flex flex-col gap-2">{items?.map((i) => <IncidentRow key={i.id} i={i} href={`/ops/incidents/${i.id}`} />)}</ul>
     </Card>
   );
@@ -88,31 +88,31 @@ export function IncidentView({ id, role }: { id: string; role: "family" | "staff
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">{categoryText(i.category)}</h1>
-            <p className="text-slate-600">{i.reference} · {i.seniorName} · {d.city} · <a className="underline" href={`tel:${d.phone}`}>{d.phone}</a></p>
-            <p className="text-slate-600">Raised {formatTime(i.createdAt)} from {label(i.triggerSource)}</p>
+            <h1 className="display text-4xl">{categoryText(i.category)}</h1>
+            <p className="mt-3 text-body">{i.reference} · {i.seniorName} · {d.city} · <a className="underline" href={`tel:${d.phone}`}>{d.phone}</a></p>
+            <p className="text-soft">Raised {formatTime(i.createdAt)} from {label(i.triggerSource)}</p>
           </div>
           <div className="flex flex-col items-end gap-2">
             <PriorityBadge p={i.priority} />
-            <span className="font-medium" data-testid="incident-status">{STATUS_TEXT[i.status]}</span>
+            <span className="font-semibold" data-testid="incident-status">{STATUS_TEXT[i.status]}</span>
           </div>
         </div>
         {i.priority === "CRITICAL" && !closed && (
-          <p role="alert" className="mt-4 rounded-lg border-2 border-red-600 bg-red-50 p-3 text-red-900">
+          <p role="alert" className="mt-5 rounded-2xl bg-alarm-wash p-4 text-lg text-alarm-ink">
             If you think this is a medical emergency, call <a className="font-bold underline" href="tel:112">112</a> now. Our care team is not an ambulance service.
           </p>
         )}
-        {d.detail && <p className="mt-3 text-slate-800"><span className="font-medium">Details:</span> {d.detail}</p>}
-        {d.detailHidden && <p className="mt-3 text-sm text-slate-600">Details are visible only to people with health access.</p>}
-        {closed && <p className="mt-3 rounded-lg bg-slate-50 p-3">Closed {formatTime(i.resolvedAt)}: <strong>{label(i.resolutionOutcome ?? "")}</strong>{d.resolutionNote ? `: ${d.resolutionNote}` : ""}</p>}
+        {d.detail && <p className="mt-3 text-ink"><span className="font-medium">Details:</span> {d.detail}</p>}
+        {d.detailHidden && <p className="mt-3 text-sm text-soft">Details are visible only to people with health access.</p>}
+        {closed && <p className="mt-5 rounded-2xl bg-sunk/60 p-4">Closed {formatTime(i.resolvedAt)}: <strong>{label(i.resolutionOutcome ?? "")}</strong>{d.resolutionNote ? `: ${d.resolutionNote}` : ""}</p>}
         {!closed && i.status === "OPEN" && i.escalateAt && (
-          <p className="mt-3 text-slate-700">If nobody in the family responds by {formatTime(i.escalateAt)}, our care team takes over.</p>
+          <p className="mt-3 text-body">If nobody in the family responds by {formatTime(i.escalateAt)}, our care team takes over.</p>
         )}
       </Card>
 
       {i.category === "SOS_BUTTON" && !closed && role === "family" && <ActiveSosBanner seniorId={i.seniorId} />}
       <ErrorBox error={error} />
-      {done && <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">{done}</p>}
+      {done && <Note tone="ok" role="status">{done}</Note>}
 
       {!closed && role === "family" && (
         <Card title="What did you find out?">
@@ -144,14 +144,14 @@ export function IncidentView({ id, role }: { id: string; role: "family" | "staff
               <Input label="Add a note to the timeline" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
               <Button type="submit" variant="secondary" disabled={busy || !note.trim()}>Add note</Button>
             </form>
-            <form className="flex flex-col gap-2 rounded-lg border border-slate-200 p-4" onSubmit={(e) => { e.preventDefault(); act(`/incidents/${id}/resolve`, { outcome, note: resolveNote }, "Incident closed."); }}>
+            <form className="flex flex-col gap-4 rounded-2xl bg-sunk/60 p-4 sm:p-5" onSubmit={(e) => { e.preventDefault(); act(`/incidents/${id}/resolve`, { outcome, note: resolveNote }, "Incident closed."); }}>
               <Select label="Outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
                 {["SAFE_CONFIRMED_BY_STAFF", "HELP_ARRANGED", "EMERGENCY_SERVICES_INVOLVED", "FALSE_ALARM", "OTHER"].map((o) => <option key={o} value={o}>{label(o)}</option>)}
               </Select>
               <TextArea label="What was confirmed, and how?" required maxLength={1000} value={resolveNote} onChange={(e) => setResolveNote(e.target.value)} />
               <div><Button type="submit" disabled={busy || !resolveNote.trim()}>Close with this outcome</Button></div>
             </form>
-            <p className="text-sm text-slate-600">Closing needs a note saying what was actually confirmed and how.</p>
+            <p className="text-sm text-soft">Closing needs a note saying what was actually confirmed and how.</p>
           </div>
         </Card>
       )}
@@ -159,21 +159,21 @@ export function IncidentView({ id, role }: { id: string; role: "family" | "staff
       <DispatchPanel d={d} staff={role === "staff"} onChange={setD} />
 
       <Card title="Timeline">
-        <ol className="flex flex-col gap-2" aria-label="Incident timeline">
+        <ol className="relative ml-1.5 flex flex-col gap-5 border-l-2 border-line pl-6" aria-label="Incident timeline">
           {d.timeline.map((e, n) => (
-            <li key={n} className="flex flex-wrap gap-x-3 text-sm">
-              <span className="text-slate-600">{formatTime(e.at)}</span>
-              <span className="font-medium">{label(e.type)}</span>
-              <span className="text-slate-600">{e.actor}</span>
-              {e.note && <span className="basis-full text-slate-800">{e.note}</span>}
+            <li key={n} className="relative flex flex-wrap gap-x-3 before:absolute before:-left-[1.98rem] before:top-1.5 before:size-3 before:rounded-full before:border-2 before:border-surface before:bg-peacock">
+              <span className="text-soft">{formatTime(e.at)}</span>
+              <span className="font-semibold">{label(e.type)}</span>
+              <span className="text-soft">{e.actor}</span>
+              {e.note && <span className="basis-full text-ink">{e.note}</span>}
             </li>
           ))}
         </ol>
       </Card>
 
       <Card title="Who was alerted">
-        {d.deliveries.length === 0 ? <p className="text-slate-600">No family member was alerted (nobody is set to receive alerts).</p> : (
-          <ul className="flex flex-col gap-1 text-sm">
+        {d.deliveries.length === 0 ? <p className="text-soft">No family member was alerted (nobody is set to receive alerts).</p> : (
+          <ul className="flex flex-col divide-y divide-line [&>li]:py-2.5">
             {d.deliveries.map((x, n) => (
               <li key={n}>{x.recipientName} · {x.channel === "IN_APP" ? "In the app" : "Email"}: <strong>{DELIVERY_TEXT[x.status] ?? x.status}</strong>{x.readAt ? " · read" : ""}</li>
             ))}
@@ -201,16 +201,16 @@ export function SeniorAlertsSection({ seniorId }: { seniorId: string }) {
       <div className="flex flex-col gap-3">
         <ErrorBox error={error} />
         {open && (
-          <form className="flex flex-col gap-2 rounded-lg border border-slate-200 p-4" onSubmit={async (e) => {
+          <form className="flex flex-col gap-4 rounded-2xl bg-sunk/60 p-4 sm:p-5" onSubmit={async (e) => {
             e.preventDefault();
             try { await api.post(`/seniors/${seniorId}/incidents/visit-request`, { note }); setOpen(false); setNote(""); setTick((n) => n + 1); } catch (err) { setError(err); }
           }}>
             <TextArea label="What's worrying you?" required maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-            <p className="text-sm text-slate-600">We ask the nearest verified responder to visit, and our care team follows up. For a medical emergency call 112.</p>
+            <p className="text-sm text-soft">We ask the nearest verified responder to visit, and our care team follows up. For a medical emergency call 112.</p>
             <div className="flex gap-2"><Button type="submit" disabled={!note.trim()}>Send request</Button><Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button></div>
           </form>
         )}
-        {items?.length === 0 && <p className="text-slate-600">No alerts in the last 30 days.</p>}
+        {items?.length === 0 && <p className="text-soft">No alerts in the last 30 days.</p>}
         <ul className="flex flex-col gap-2">{items?.map((i) => <IncidentRow key={i.id} i={i} href={`/family/incidents/${i.id}`} />)}</ul>
       </div>
     </Card>

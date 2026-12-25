@@ -49,7 +49,7 @@ export function HelperSos({ onDuty, onHelping }: { onDuty: boolean; onHelping: (
       <ErrorBox error={error} />
       {jobs.filter((j) => LIVE.has(j.status)).map((j) => <LiveJob key={j.id} j={j} onChange={replace} />)}
       {offers.map((j) => <OfferCard key={j.id} j={j} onChange={replace} />)}
-      {onDuty && !helping && offers.length === 0 && <p className="rounded-lg bg-teal-50 p-3 text-teal-900">Ready. Keep this page open: it rings when someone near you needs help.</p>}
+      {onDuty && !helping && offers.length === 0 && <p className="rounded-2xl bg-peacock-wash px-5 py-4 text-lg font-medium text-peacock-deep">Ready. Keep this page open: it rings when someone near you needs help.</p>}
     </>
   );
 }
@@ -67,13 +67,13 @@ function useAct(j: HelperJob, onChange: (v: HelperJob) => void) {
 function OfferCard({ j, onChange }: { j: HelperJob; onChange: (v: HelperJob) => void }) {
   const { busy, error, act } = useAct(j, onChange);
   return (
-    <div className="flex flex-col gap-3 rounded-xl border-4 border-red-700 bg-red-50 p-4" role="alert" data-testid="sos-offer">
-      <p className="text-2xl font-bold text-red-900">Emergency {distanceText(j.distanceMeters)} from you</p>
-      <p className="text-lg">{j.forSenior ? "An elderly person" : "Someone"} needs help: <strong>{NEED_TEXT[j.need].title.replace(" me", " them")}</strong>.{j.area ? ` ${j.area}.` : ""} About {j.etaMinutesEstimate} min to reach.</p>
-      <p className="text-sm text-slate-700">You see the exact place and phone number after accepting. They see your name, number and live position.</p>
+    <div className="flex flex-col gap-4 rounded-[2rem] bg-alarm p-6 text-white sm:p-8" role="alert" data-testid="sos-offer">
+      <p className="display text-4xl">Emergency {distanceText(j.distanceMeters)} from you</p>
+      <p className="text-xl">{j.forSenior ? "An elderly person" : "Someone"} needs help: <strong>{NEED_TEXT[j.need].title.replace(" me", " them")}</strong>.{j.area ? ` ${j.area}.` : ""} About {j.etaMinutesEstimate} min to reach.</p>
+      <p className="text-white/90">You see the exact place and phone number after accepting. They see your name, number and live position.</p>
       <ErrorBox error={error} />
-      <button disabled={busy} onClick={() => act("accept")} className="min-h-16 rounded-xl bg-red-700 text-xl font-bold text-white hover:bg-red-800 disabled:opacity-60">Accept, I&apos;m going now</button>
-      <Button variant="secondary" disabled={busy} onClick={() => act("decline")}>I can&apos;t go</Button>
+      <button disabled={busy} onClick={() => act("accept")} className="btn btn-lg btn-quiet min-h-18 text-2xl text-alarm-ink focus-visible:outline-white">Accept, I&apos;m going now</button>
+      <button className="min-h-12 self-center rounded-full px-5 text-lg font-semibold underline underline-offset-4 focus-visible:outline-white disabled:opacity-60" disabled={busy} onClick={() => act("decline")}>I can&apos;t go</button>
     </div>
   );
 }
@@ -83,38 +83,38 @@ function LiveJob({ j, onChange }: { j: HelperJob; onChange: (v: HelperJob) => vo
   const [hospital, setHospital] = useState("");
   const [outcome, setOutcome] = useState<string>(j.status === "TO_HOSPITAL" ? "REACHED_HOSPITAL" : "HELPED_AT_PLACE");
   const [note, setNote] = useState("");
-  const link = "inline-flex min-h-14 flex-1 items-center justify-center rounded-lg px-4 text-lg font-bold";
+  const link = "btn btn-lg flex-1";
   return (
-    <div className="flex flex-col gap-4 rounded-xl border-4 border-teal-700 bg-white p-4" data-testid="sos-job">
+    <div className="flex flex-col gap-5 rounded-[2rem] border-[3px] border-peacock bg-surface p-5 sm:p-7" data-testid="sos-job">
       <div>
-        <p className="text-2xl font-bold">{j.status === "ACCEPTED" ? `Go to ${j.personName}` : j.status === "ARRIVED" ? `You are with ${j.personName}` : `Taking ${j.personName} to ${j.hospitalName ?? "hospital"}`}</p>
+        <p className="display mb-2 text-4xl">{j.status === "ACCEPTED" ? `Go to ${j.personName}` : j.status === "ARRIVED" ? `You are with ${j.personName}` : `Taking ${j.personName} to ${j.hospitalName ?? "hospital"}`}</p>
         <p className="text-lg">{NEED_TEXT[j.need].title.replace(" me", " them")}</p>
-        {j.address && <p data-testid="sos-address">{j.address}</p>}
+        {j.address && <p className="mt-1 text-lg" data-testid="sos-address">{j.address}</p>}
         {j.accessNotes && <p><span className="font-medium">Access notes:</span> {j.accessNotes}</p>}
       </div>
-      <p className="rounded-lg bg-slate-100 p-3">Tell them this code so they know it&apos;s you: <strong className="text-2xl tracking-widest" data-testid="job-code">{j.safetyCode}</strong></p>
-      <div className="flex flex-wrap gap-2">
-        {j.status === "ACCEPTED" && j.latitude != null && j.longitude != null && <a className={`${link} bg-teal-700 text-white`} target="_blank" rel="noreferrer" href={directionsUrl(j.latitude, j.longitude)}>Directions</a>}
-        {j.status !== "ACCEPTED" && j.latitude != null && <a className={`${link} bg-teal-700 text-white`} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/hospital/@${j.latitude},${j.longitude},14z`}>Hospitals nearby</a>}
-        {j.contactPhone && <a className={`${link} border-2 border-teal-700 text-teal-900`} href={`tel:${j.contactPhone}`}>Call {j.personName}</a>}
-        <a className={`${link} border-2 border-red-700 text-red-800`} href="tel:112">Call 112</a>
+      <p className="flex flex-wrap items-center justify-between gap-x-4 rounded-2xl bg-lamp-wash px-5 py-3 text-lg text-lamp-ink">Tell them this code so they know it&apos;s you: <strong className="text-4xl tracking-widest" data-testid="job-code">{j.safetyCode}</strong></p>
+      <div className="flex flex-wrap gap-3">
+        {j.status === "ACCEPTED" && j.latitude != null && j.longitude != null && <a className={link} target="_blank" rel="noreferrer" href={directionsUrl(j.latitude, j.longitude)}>Directions</a>}
+        {j.status !== "ACCEPTED" && j.latitude != null && <a className={link} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/hospital/@${j.latitude},${j.longitude},14z`}>Hospitals nearby</a>}
+        {j.contactPhone && <a className={`${link} btn-quiet`} href={`tel:${j.contactPhone}`}>Call {j.personName}</a>}
+        <a className={`${link} btn-danger`} href="tel:112">Call 112</a>
       </div>
-      <p className="text-sm text-slate-700">If they are unconscious, not breathing well or bleeding badly, call 112 or 108 first and don&apos;t move them unless told to.</p>
+      <p className="text-sm text-body">If they are unconscious, not breathing well or bleeding badly, call 112 or 108 first and don&apos;t move them unless told to.</p>
       <ErrorBox error={error} />
       {j.status === "ACCEPTED" && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <Button disabled={busy} onClick={() => act("arrive")}>I&apos;ve reached them</Button>
           <Button variant="secondary" disabled={busy} onClick={() => act("withdraw")}>I can&apos;t make it after all</Button>
         </div>
       )}
       {j.status === "ARRIVED" && (
-        <form className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3" onSubmit={(e) => { e.preventDefault(); void act("to-hospital", { hospitalName: hospital || null }); }}>
+        <form className="flex flex-col gap-4 rounded-2xl bg-sunk/60 p-4 sm:p-5" onSubmit={(e) => { e.preventDefault(); void act("to-hospital", { hospitalName: hospital || null }); }}>
           <Input label="Taking them to hospital? Which one (optional)" maxLength={200} value={hospital} onChange={(e) => setHospital(e.target.value)} />
           <div><Button type="submit" disabled={busy}>We are leaving for hospital</Button></div>
         </form>
       )}
       {j.status !== "ACCEPTED" && (
-        <form className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3" onSubmit={(e) => { e.preventDefault(); void act("complete", { outcome, note: note || null }); }}>
+        <form className="flex flex-col gap-4 rounded-2xl bg-sunk/60 p-4 sm:p-5" onSubmit={(e) => { e.preventDefault(); void act("complete", { outcome, note: note || null }); }}>
           <Select label="How did it end?" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
             {OUTCOMES.map(([c, t]) => <option key={c} value={c}>{t}</option>)}
           </Select>
@@ -155,6 +155,6 @@ export function LiveLocation({ fast, onUpdate }: { fast: boolean; onUpdate: (p: 
     return () => { navigator.geolocation.clearWatch(id); clearInterval(timer); };
   }, [fast, onUpdate]);
   return blocked
-    ? <p className="text-amber-900">Location is blocked in this browser, so people can&apos;t see you coming. Allow it in the browser settings.</p>
-    : <p className="text-sm text-slate-600">Your position updates by itself while this page is open and you are on duty.</p>;
+    ? <p className="text-lamp-ink">Location is blocked in this browser, so people can&apos;t see you coming. Allow it in the browser settings.</p>
+    : <p className="text-sm text-soft">Your position updates by itself while this page is open and you are on duty.</p>;
 }
