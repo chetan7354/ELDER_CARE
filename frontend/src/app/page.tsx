@@ -18,13 +18,14 @@ export default function Home() {
   return (
     <>
       <HomeStory>
-        <h1 className="display text-[2.6rem] sm:text-6xl lg:text-7xl">Daily <span className="whitespace-nowrap">check-ins</span> for parents who live alone</h1>
-        <p className="mt-5 max-w-lg text-lg text-body lg:text-xl">
+        <h1 className="display text-[2.6rem] max-[359px]:text-[2.1rem] sm:text-6xl lg:text-7xl">Daily <span className="whitespace-nowrap">check-ins</span> for parents who live alone</h1>
+        {/* On phones the two buttons come before the words, so emergency help shows without scrolling. */}
+        <p className="mt-5 max-w-lg text-lg text-body max-sm:order-1 lg:text-xl">
           Every scheduled check-in is either completed, or escalated to you and our care team until someone
           confirms your parent is okay.
         </p>
         <StoryActions />
-        <p className="mt-6 max-w-lg text-sm text-body">
+        <p className="mt-6 max-w-lg text-sm text-body max-sm:order-1">
           Early preview. Phone calls are simulated, and emergency help depends on volunteers and hospitals who have joined near you. For a medical emergency call <a className="font-bold underline" href="tel:112">112</a>.
         </p>
       </HomeStory>

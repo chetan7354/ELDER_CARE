@@ -57,7 +57,7 @@ export function HomeStory({ children }: { children: ReactNode }) {
       el.toggleAttribute("data-night", night);
       // The header follows the sky while the night part of the story is behind it.
       document.documentElement.toggleAttribute("data-night", night && el.getBoundingClientRect().bottom > 100);
-      panels.forEach((p, k) => { p.style.opacity = String(Math.max(0, 1 - Math.max(0, Math.abs(at[k] - mid) / (panels[k].offsetHeight / 2) - 0.45) * 1.9)); });
+      panels.forEach((p, k) => { p.style.opacity = String(Math.max(0, 1 - Math.max(0, (k ? Math.abs(at[k] - mid) : mid - at[k]) / (p.offsetHeight / 2) - 0.45) * 1.9)); });
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(read); };
     read();
@@ -68,11 +68,11 @@ export function HomeStory({ children }: { children: ReactNode }) {
   return (
     <section ref={root} className="group relative -mt-17 bg-[#e2eee9] transition-colors duration-500 data-[night]:text-white">
       <div className="sticky top-0 h-svh overflow-hidden">
-        <HomeCanvas state={state} frameClass="left-1/2 top-16 size-[min(100vw,42svh)] -translate-x-1/2 lg:left-auto lg:right-[2vw] lg:top-1/2 lg:size-[min(58vw,96svh)] lg:translate-x-0 lg:-translate-y-[46%]" />
+        <HomeCanvas state={state} frameClass="left-1/2 top-16 size-[min(100vw,33svh)] sm:size-[min(100vw,42svh)] -translate-x-1/2 lg:left-auto lg:right-[2vw] lg:top-1/2 lg:size-[min(58vw,96svh)] lg:translate-x-0 lg:-translate-y-[46%]" />
       </div>
       <ol ref={list} className="pointer-events-none relative mx-auto -mt-[100svh] max-w-7xl px-4 sm:px-6">
-        <li className="flex min-h-svh items-end pb-10 pt-[calc(42svh+3.5rem)] lg:items-center lg:pb-0 lg:pt-17">
-          <div className="pointer-events-auto max-w-xl">{children}</div>
+        <li className="flex min-h-svh items-end pb-10 pt-[calc(33svh+3.5rem)] sm:pt-[calc(42svh+3.5rem)] lg:items-center lg:pb-0 lg:pt-17">
+          <div className="pointer-events-auto flex max-w-xl flex-col">{children}</div>
         </li>
         <Step mark="9 in the morning" title="The phone rings.">
           A gentle voice asks how they slept, and whether this morning&apos;s medicine was taken, by its name. In Hindi, Hinglish or English.
@@ -99,9 +99,9 @@ export function HomeStory({ children }: { children: ReactNode }) {
 
 export function StoryActions() {
   return (
-    <div className="mt-7 flex flex-wrap gap-3">
-      <Link href="/register" className="btn btn-lg">Create a family account</Link>
-      <Link href="/emergency" className="btn btn-lg btn-alarm">Get emergency help</Link>
+    <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:flex sm:flex-wrap">
+      <Link href="/register" className="btn btn-lg max-sm:px-3 max-sm:text-base">Create a family account</Link>
+      <Link href="/emergency" className="btn btn-lg btn-alarm max-sm:px-3 max-sm:text-base">Get emergency help</Link>
     </div>
   );
 }
