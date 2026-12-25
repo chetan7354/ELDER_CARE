@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { ApiError, auth } from "@/lib/api";
-import { Button, Card, ErrorBox, Input } from "@/components/ui";
+import { AuthFrame } from "@/components/auth-frame";
+import { Button, ErrorBox, Input } from "@/components/ui";
 
 /**
  * The token arrives after "#" in the emailed link, so browsers never send it to any server,
@@ -43,27 +44,25 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <Card title="Choose a new password">
+    <AuthFrame title="Choose a new password" aside="A new key, and the same door.">
         {done ? (
-          <div className="flex flex-col gap-4">
-            <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">
+          <div className="flex flex-col gap-5">
+            <p role="status" className="rounded-2xl bg-peacock-wash p-3 text-peacock-deep">
               Your password is changed. For safety, you&apos;ve been signed out everywhere.
             </p>
-            <Link className="text-teal-800 underline" href="/login">Sign in with the new password</Link>
+            <Link className="link self-start" href="/login">Sign in with the new password</Link>
           </div>
         ) : (
-          <form onSubmit={submit} className="flex flex-col gap-4">
+          <form onSubmit={submit} className="flex flex-col gap-5">
             <ErrorBox error={error} />
             <Input label="New password" type="password" autoComplete="new-password" required minLength={10}
               hint="At least 10 characters, not your name or email" value={password} onChange={(e) => setPassword(e.target.value)} />
             <Input label="Type it again" type="password" autoComplete="new-password" required value={confirm}
               onChange={(e) => setConfirm(e.target.value)} />
-            <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save new password"}</Button>
-            <Link className="text-teal-800 underline" href="/forgot-password">Need a new link?</Link>
+            <Button type="submit" className="btn-lg" disabled={busy}>{busy ? "Saving…" : "Save new password"}</Button>
+            <Link className="link self-start" href="/forgot-password">Need a new link?</Link>
           </form>
         )}
-      </Card>
-    </div>
+    </AuthFrame>
   );
 }

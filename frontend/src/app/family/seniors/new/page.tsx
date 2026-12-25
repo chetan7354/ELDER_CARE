@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { api, RELATIONSHIPS, SeniorDetail, label } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
-import { Button, Card, ErrorBox, Input, Select, TextArea, fieldError } from "@/components/ui";
+import { BackLink, Button, Card, ErrorBox, Input, Page as Frame, PageTitle, Select, TextArea, fieldError } from "@/components/ui";
 
 function NewSenior() {
   const router = useRouter();
@@ -40,10 +40,10 @@ function NewSenior() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Add a parent</h1>
+      <div><BackLink href="/family">← Your family</BackLink><PageTitle title="Add a parent" /></div>
       <ErrorBox error={error} />
       <Card title="About them">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Input label="Full name" required value={f.fullName} onChange={set("fullName")} error={fieldError(error, "fullName")} />
           <Input label="What should we call them?" hint="e.g. Sharma, Amma, Babuji" required value={f.preferredName}
             onChange={set("preferredName")} error={fieldError(error, "preferredName")} />
@@ -70,7 +70,7 @@ function NewSenior() {
         </div>
       </Card>
       <Card title="Home address">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Input label="House / street" required value={f.line1} onChange={set("line1")} error={fieldError(error, "address.line1")} />
           <Input label="Landmark (optional)" value={f.line2} onChange={set("line2")} />
           <Input label="Area / locality" value={f.locality} onChange={set("locality")} />
@@ -84,17 +84,17 @@ function NewSenior() {
             value={f.accessNotes} onChange={set("accessNotes")} />
         </div>
       </Card>
-      <Card>
-        <p className="text-slate-700">
+      <div className="rounded-[1.75rem] bg-peacock-wash p-5 sm:p-7">
+        <p className="text-lg text-peacock-deep">
           After you save, no calls are made yet. Our care team will call {f.preferredName || "your parent"} to explain
           the service in their language and ask for their consent.
         </p>
-        <div className="mt-4"><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
-      </Card>
+        <div className="mt-5"><Button type="submit" className="btn-lg" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
+      </div>
     </form>
   );
 }
 
 export default function Page() {
-  return <RequireAuth roles={["FAMILY"]}><NewSenior /></RequireAuth>;
+  return <Frame size="md"><RequireAuth roles={["FAMILY"]}><NewSenior /></RequireAuth></Frame>;
 }

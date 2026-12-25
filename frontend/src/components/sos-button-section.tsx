@@ -20,24 +20,24 @@ export function SosButtonSection({ senior }: { senior: SeniorDetail }) {
   return (
     <Card title="Emergency help">
       <div className="flex flex-col gap-4">
-        <Link href={`/emergency?for=${senior.id}`} className="inline-flex min-h-14 items-center justify-center rounded-lg bg-red-700 px-4 text-lg font-bold text-white hover:bg-red-800 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-red-700">
+        <Link href={`/emergency?for=${senior.id}`} className="btn btn-lg btn-alarm">
           Get help for {senior.preferredName} now
         </Link>
-        {senior.address.latitude == null && <p className="text-amber-900">Set the home location below first. Without it we don&apos;t know where to send help.</p>}
-        <div className="flex flex-col gap-3 rounded-lg border border-slate-200 p-4">
-          <p className="font-semibold">{senior.preferredName}&apos;s own one-tap button</p>
-          <p className="text-slate-700">Open this link on their phone and choose &quot;Add to Home screen&quot;. They press one big button; no password. You are alerted at once.</p>
+        {senior.address.latitude == null && <p className="text-lamp-ink">Set the home location below first. Without it we don&apos;t know where to send help.</p>}
+        <div className="flex flex-col gap-3 rounded-2xl bg-sunk/60 p-4 sm:p-5">
+          <p className="title text-xl">{senior.preferredName}&apos;s own one-tap button</p>
+          <p className="text-body">Open this link on their phone and choose &quot;Add to Home screen&quot;. They press one big button; no password. You are alerted at once.</p>
           <p data-testid="sos-button-status">{st?.active ? `On since ${formatTime(st.createdAt)}${st.lastOpenedAt ? ` · last opened ${formatTime(st.lastOpenedAt)}` : " · not opened on their phone yet"}` : "Not set up yet."}</p>
           <ErrorBox error={error} />
           {link && (
-            <div className="flex flex-col gap-2 rounded-lg bg-slate-50 p-3">
+            <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
               <Input label="Private link (shown only now)" readOnly value={link} onFocus={(e) => e.target.select()} />
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy link"}</Button>
-                <a className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 font-medium" target="_blank" rel="noreferrer"
+                <a className="btn btn-quiet" target="_blank" rel="noreferrer"
                   href={`https://wa.me/?text=${encodeURIComponent(`Emergency button: ${link}`)}`}>Send on WhatsApp</a>
               </div>
-              <p className="text-sm text-slate-600">Anyone with this link can press the button, so send it only to their phone.</p>
+              <p className="text-sm text-soft">Anyone with this link can press the button, so send it only to their phone.</p>
             </div>
           )}
           {canManage && (

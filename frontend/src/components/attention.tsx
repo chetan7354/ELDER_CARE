@@ -19,8 +19,8 @@ export function AttentionList() {
   return (
     <Card title={`Needs attention${items ? ` (${items.length})` : ""}`}>
       <ErrorBox error={error} />
-      {items?.length === 0 && <p className="text-slate-600">Nothing waiting. This list refreshes every 10 seconds.</p>}
-      <ul className="flex flex-col gap-3">
+      {items?.length === 0 && <p className="text-soft">Nothing waiting. This list refreshes every 10 seconds.</p>}
+      <ul className="flex flex-col gap-4">
         {items?.map((c) => <AttentionItem key={c.id} c={c} onDone={load} />)}
       </ul>
     </Card>
@@ -37,15 +37,15 @@ function AttentionItem({ c, onDone }: { c: CheckinView; onDone: () => void }) {
   }
   const urgent = c.state === "EMERGENCY_FLAGGED";
   return (
-    <li className={`rounded-lg border p-4 ${urgent ? "border-red-300 bg-red-50" : "border-slate-200"}`}>
+    <li className={`rounded-2xl p-5 ${urgent ? "bg-alarm-wash" : "bg-sunk/60"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href={`/ops/seniors/${c.seniorId}`} className="font-semibold text-teal-900 underline">{c.seniorName}</Link>
+        <Link href={`/ops/seniors/${c.seniorId}`} className="link text-lg">{c.seniorName}</Link>
         <CheckinStateBadge state={c.state} />
       </div>
-      <p className="text-sm text-slate-700">{label(c.slot)} check-in · {formatTime(c.scheduledFor)} · {c.attemptsMade} call(s)</p>
+      <p className="text-sm text-body">{label(c.slot)} check-in · {formatTime(c.scheduledFor)} · {c.attemptsMade} call(s)</p>
       {c.note && <p className="mt-1">{c.note}</p>}
-      {c.concerns.length > 0 && <p className="mt-1 text-sm text-amber-900">{c.concerns.map((x) => label(x)).join("; ")}</p>}
-      {urgent && <p className="mt-2 font-medium text-red-900">Call the senior and family now. For a medical emergency, guide them to 112.</p>}
+      {c.concerns.length > 0 && <p className="mt-1 text-sm text-lamp-ink">{c.concerns.map((x) => label(x)).join("; ")}</p>}
+      {urgent && <p className="mt-2 font-medium text-alarm-ink">Call the senior and family now. For a medical emergency, guide them to 112.</p>}
       <form onSubmit={resolve} className="mt-3 flex flex-col gap-2">
         <ErrorBox error={error} />
         <Input label="What did you do / find out?" required value={note} onChange={(e) => setNote(e.target.value)}

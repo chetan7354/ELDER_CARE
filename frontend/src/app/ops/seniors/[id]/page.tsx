@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, ConsentOverview, SeniorDetail, label } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { RequireAuth } from "@/components/require-auth";
-import { Button, Card, ErrorBox, Input, Loading, Select, StatusBadge, TextArea, fieldError } from "@/components/ui";
+import { BackLink, Button, Card, ErrorBox, Input, Loading, Note, Page as Frame, SectionIndex, Select, StatusBadge, TextArea, fieldError } from "@/components/ui";
 import { CheckinHistory, ScheduleSection } from "@/components/checkins";
 import { ContactsSection, FamilySection, HealthSection } from "@/components/senior-sections";
 import { MedicationsSection } from "@/components/medications";
@@ -37,11 +36,11 @@ function ConsentRecorder({ senior, onChange }: { senior: SeniorDetail; onChange:
 
   return (
     <Card title="Record consent">
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <p className="text-slate-700">Record only what {senior.preferredName} (or their legal guardian) said directly to you.</p>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <p className="text-body">Record only what {senior.preferredName} (or their legal guardian) said directly to you.</p>
         <ErrorBox error={error} />
-        {ok && <p role="status" className="rounded-lg bg-teal-50 p-3 text-teal-900">{ok}</p>}
-        <div className="grid gap-3 sm:grid-cols-2">
+        {ok && <Note tone="ok" role="status">{ok}</Note>}
+        <div className="grid gap-4 sm:grid-cols-2">
           <Select label="Purpose" value={f.purpose} onChange={set("purpose")}>{PURPOSES.map((p) => <option key={p} value={p}>{label(p)}</option>)}</Select>
           <Select label="Decision" value={f.status} onChange={set("status")}>
             <option value="GRANTED">Granted</option><option value="DENIED">Denied</option><option value="WITHDRAWN">Withdrawn</option>
@@ -61,11 +60,11 @@ function ConsentRecorder({ senior, onChange }: { senior: SeniorDetail; onChange:
       </form>
       {c && (
         <div className="mt-6">
-          <h3 className="mb-2 font-semibold">History</h3>
-          {c.history.length === 0 ? <p className="text-slate-600">Nothing recorded yet.</p> : (
-            <ul className="divide-y divide-slate-100 text-sm">
+          <h3 className="title mb-2 text-xl">History</h3>
+          {c.history.length === 0 ? <p className="text-soft">Nothing recorded yet.</p> : (
+            <ul className="divide-y divide-line">
               {c.history.map((h) => (
-                <li key={h.id} className="py-2">
+                <li key={h.id} className="py-3">
                   {new Date(h.recordedAt).toLocaleString()} · {label(h.purpose)}: <strong>{label(h.status)}</strong> · {label(h.grantedByType)}{h.guardianName ? ` (${h.guardianName})` : ""} · {label(h.method)} · ref {h.evidenceRef}
                 </li>
               ))}
@@ -89,30 +88,32 @@ function OpsSenior() {
   const healthAllowed = user?.staffPermissions.includes("HEALTH_DATA");
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/ops" className="text-teal-800 underline">← Operations</Link>
-      <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <BackLink href="/ops">← Operations</BackLink>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold">{s.fullName}</h1>
-            <p className="text-slate-600">Call as “{s.preferredName}{s.honorific ? ` ${s.honorific}` : ""}” · {s.phone}{s.altPhone ? ` / ${s.altPhone}` : ""} · {label(s.preferredLanguage)}</p>
-            <p className="text-slate-600">{[s.address.line1, s.address.line2, s.address.locality, s.address.city, s.address.state, s.address.postalCode].filter(Boolean).join(", ")}</p>
+            <h1 className="display text-4xl sm:text-5xl">{s.fullName}</h1>
+            <p className="mt-4 text-lg text-body">Call as “{s.preferredName}{s.honorific ? ` ${s.honorific}` : ""}” · {s.phone}{s.altPhone ? ` / ${s.altPhone}` : ""} · {label(s.preferredLanguage)}</p>
+            <p className="text-soft">{[s.address.line1, s.address.line2, s.address.locality, s.address.city, s.address.state, s.address.postalCode].filter(Boolean).join(", ")}</p>
             {s.accessNotes && <p className="mt-2"><span className="font-medium">Access notes:</span> {s.accessNotes}</p>}
           </div>
           <StatusBadge status={s.status} />
         </div>
-      </Card>
+      </div>
+      <SectionIndex>
       <ConsentRecorder senior={s} onChange={load} />
       <HomeLocationSection senior={s} onSaved={setS} />
       {s.status !== "PENDING_CONSENT" && <CheckinHistory seniorId={s.id} />}
       <ScheduleSection senior={s} />
       <FamilySection senior={s} />
       <ContactsSection senior={s} />
-      {healthAllowed ? <MedicationsSection senior={s} /> : <Card title="Medicines"><p className="text-slate-600">You need the health data permission to view this.</p></Card>}
-      {healthAllowed ? <HealthSection senior={s} /> : <Card title="Health notes"><p className="text-slate-600">You need the health data permission to view this.</p></Card>}
+      {healthAllowed ? <MedicationsSection senior={s} /> : <Card title="Medicines"><p className="text-soft">You need the health data permission to view this.</p></Card>}
+      {healthAllowed ? <HealthSection senior={s} /> : <Card title="Health notes"><p className="text-soft">You need the health data permission to view this.</p></Card>}
+      </SectionIndex>
     </div>
   );
 }
 
 export default function Page() {
-  return <RequireAuth roles={["OPS_AGENT", "ADMIN"]}><OpsSenior /></RequireAuth>;
+  return <Frame><RequireAuth roles={["OPS_AGENT", "ADMIN"]}><OpsSenior /></RequireAuth></Frame>;
 }

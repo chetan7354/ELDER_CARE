@@ -30,16 +30,16 @@ export function ConsentSection({ seniorId }: { seniorId: string }) {
       {c && (
         <ul className="grid gap-2 sm:grid-cols-2">
           {c.current.map((p) => (
-            <li key={p.purpose} className="flex justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
+            <li key={p.purpose} className="flex justify-between gap-3 rounded-2xl bg-sunk/60 px-4 py-3">
               <span>{label(p.purpose)}</span>
-              <span className={p.status === "GRANTED" ? "font-medium text-teal-800" : "text-slate-600"}>
+              <span className={p.status === "GRANTED" ? "font-semibold text-peacock-deep" : "text-soft"}>
                 {p.status === "NOT_RECORDED" ? "Not asked yet" : label(p.status)}
               </span>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-3 text-sm text-slate-600">Consent comes from your parent directly. Family members can&apos;t give it on their behalf.</p>
+      <p className="mt-3 text-sm text-soft">Consent comes from your parent directly. Family members can&apos;t give it on their behalf.</p>
     </Card>
   );
 }
@@ -86,12 +86,12 @@ export function FamilySection({ senior }: { senior: SeniorDetail }) {
       <div className="flex flex-col gap-4">
         <ErrorBox error={error} />
         {!members && <Loading />}
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-line">
           {members?.map((m) => (
             <li key={m.relationshipId} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <div>
-                <p className="font-medium">{m.fullName} <span className="text-slate-600">· {label(m.relationship)}{m.isPrimary ? " · Primary" : ""}</span></p>
-                <p className="text-sm text-slate-600">
+                <p className="text-lg font-semibold">{m.fullName} <span className="text-base font-normal text-soft">· {label(m.relationship)}{m.isPrimary ? " · Primary" : ""}</span></p>
+                <p className="text-sm text-soft">
                   {[m.canViewHealth && "Health info", m.canManageMedications && "Medicines", m.canManageSchedule && "Schedule",
                     m.canManageFamily && "Manage family", m.receivesAlerts && "Gets alerts"].filter(Boolean).join(" · ") || "View only"}
                 </p>
@@ -102,9 +102,9 @@ export function FamilySection({ senior }: { senior: SeniorDetail }) {
         </ul>
 
         {canManage && (
-          <form onSubmit={invite} className="flex flex-col gap-3 rounded-lg bg-slate-50 p-4">
-            <h3 className="font-semibold">Invite a family member</h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={invite} className="flex flex-col gap-4 rounded-2xl bg-sunk/60 p-4 sm:p-5">
+            <h3 className="title text-xl">Invite a family member</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Their email" type="email" required value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })} error={fieldError(error, "email")} />
               <Select label={`Their relationship to ${senior.preferredName}`} value={form.relationship}
@@ -118,11 +118,11 @@ export function FamilySection({ senior }: { senior: SeniorDetail }) {
             <Checkbox label="Can manage family members" checked={form.canManageFamily} onChange={(v) => setForm({ ...form, canManageFamily: v })} />
             <div><Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create invitation link"}</Button></div>
             {link && (
-              <div className="rounded-lg border border-teal-300 bg-teal-50 p-3" role="status">
-                <p className="font-medium text-teal-900">Send this link to them yourself (it is shown only once and expires in 7 days):</p>
+              <div className="rounded-2xl bg-peacock-wash p-4" role="status">
+                <p className="font-medium text-peacock-deep">Send this link to them yourself (it is shown only once and expires in 7 days):</p>
                 <p className="mt-1 break-all font-mono text-sm">{link}</p>
                 <Button variant="secondary" className="mt-2" type="button" onClick={() => navigator.clipboard.writeText(link)}>Copy link</Button>
-                <p className="mt-2 text-sm text-slate-700">They must sign in with the same email to accept.</p>
+                <p className="mt-2 text-sm text-body">They must sign in with the same email to accept.</p>
               </div>
             )}
           </form>
@@ -130,11 +130,11 @@ export function FamilySection({ senior }: { senior: SeniorDetail }) {
 
         {canManage && invites.length > 0 && (
           <div>
-            <h3 className="mb-2 font-semibold">Invitations</h3>
-            <ul className="divide-y divide-slate-100">
+            <h3 className="title mb-2 text-xl">Invitations</h3>
+            <ul className="divide-y divide-line">
               {invites.map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span>{i.email ?? i.phone} · {label(i.relationship)} · <span className="text-slate-600">{label(i.state)}</span></span>
+                  <span>{i.email ?? i.phone} · {label(i.relationship)} · <span className="text-soft">{label(i.state)}</span></span>
                   {i.state === "PENDING" && <Button variant="secondary" onClick={() => revoke(i.id)}>Revoke</Button>}
                 </li>
               ))}
@@ -176,13 +176,13 @@ export function ContactsSection({ senior }: { senior: SeniorDetail }) {
       actions={canManage && !open ? <Button variant="secondary" onClick={() => setOpen(true)}>Add contact</Button> : null}>
       <div className="flex flex-col gap-4">
         <ErrorBox error={error} />
-        {contacts?.length === 0 && <p className="text-slate-700">A nearby neighbour who can check in person is the fastest help when a call goes unanswered.</p>}
-        <ul className="divide-y divide-slate-100">
+        {contacts?.length === 0 && <p className="text-body">A nearby neighbour who can check in person is the fastest help when a call goes unanswered.</p>}
+        <ul className="divide-y divide-line">
           {contacts?.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <div>
-                <p className="font-medium">{c.name} <span className="text-slate-600">· {c.relationship} · {c.phone}</span></p>
-                <p className="text-sm text-slate-600">
+                <p className="text-lg font-semibold">{c.name} <span className="text-base font-normal text-soft">· {c.relationship} · {c.phone}</span></p>
+                <p className="text-sm text-soft">
                   {[c.trustedLocalContact && "Can do welfare checks", c.hasKeyAccess && "Has a key"].filter(Boolean).join(" · ") || "Emergency contact"}
                 </p>
               </div>
@@ -191,8 +191,8 @@ export function ContactsSection({ senior }: { senior: SeniorDetail }) {
           ))}
         </ul>
         {open && (
-          <form onSubmit={add} className="flex flex-col gap-3 rounded-lg bg-slate-50 p-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={add} className="flex flex-col gap-4 rounded-2xl bg-sunk/60 p-4 sm:p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <Input label="Phone" required value={form.phone} inputMode="tel" onChange={(e) => setForm({ ...form, phone: e.target.value })} error={fieldError(error, "phone")} />
               <Input label="Relationship" hint="e.g. Neighbour, Nephew" required value={form.relationship} onChange={(e) => setForm({ ...form, relationship: e.target.value })} />
@@ -234,13 +234,13 @@ export function HealthSection({ senior }: { senior: SeniorDetail }) {
   const set = (k: keyof HealthProfile) => (e: { target: { value: string } }) => setH({ ...h, [k]: e.target.value });
   return (
     <Card title="Health notes">
-      <form onSubmit={save} className="flex flex-col gap-3">
-        <p className="text-sm text-slate-600">Only what helps us care gently. Our AI never diagnoses or gives medicine advice.</p>
+      <form onSubmit={save} className="flex flex-col gap-4">
+        <p className="text-sm text-soft">Only what helps us care gently. Our AI never diagnoses or gives medicine advice.</p>
         <ErrorBox error={error} />
         <TextArea label="Conditions to be aware of" disabled={!canEdit} value={h.conditionsSummary ?? ""} onChange={set("conditionsSummary")} />
         <TextArea label="Mobility" disabled={!canEdit} value={h.mobilityNotes ?? ""} onChange={set("mobilityNotes")} />
         <TextArea label="Allergies" disabled={!canEdit} value={h.allergiesNotes ?? ""} onChange={set("allergiesNotes")} />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Input label="Doctor's name" disabled={!canEdit} value={h.primaryDoctorName ?? ""} onChange={set("primaryDoctorName")} />
           <Input label="Doctor's phone" disabled={!canEdit} value={h.primaryDoctorPhone ?? ""} onChange={set("primaryDoctorPhone")} error={fieldError(error, "primaryDoctorPhone")} />
           <Select label="Blood group" disabled={!canEdit} value={h.bloodGroup ?? ""} onChange={set("bloodGroup")}>
@@ -248,7 +248,7 @@ export function HealthSection({ senior }: { senior: SeniorDetail }) {
             {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((b) => <option key={b}>{b}</option>)}
           </Select>
         </div>
-        {canEdit && <div className="flex items-center gap-3"><Button type="submit">Save health notes</Button>{saved && <span role="status" className="text-teal-800">Saved</span>}</div>}
+        {canEdit && <div className="flex items-center gap-3"><Button type="submit">Save health notes</Button>{saved && <span role="status" className="text-peacock-deep">Saved</span>}</div>}
       </form>
     </Card>
   );

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, SeniorSummary, label } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
-import { ErrorBox, LinkButton, Loading, StatusBadge } from "@/components/ui";
+import { Arrow, Card, ErrorBox, LinkButton, Loading, Page as Frame, PageTitle, StatusBadge } from "@/components/ui";
 import { AttentionList } from "@/components/attention";
 import { OpsSosList } from "@/components/sos";
 import { OpsIncidentList } from "@/components/incidents";
@@ -18,44 +18,44 @@ function OpsHome() {
 
   const row = (s: SeniorSummary) => (
     <li key={s.id}>
-      <Link href={`/ops/seniors/${s.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-4 hover:border-teal-400">
-        <span><span className="font-medium">{s.fullName}</span> <span className="text-slate-600">· {s.city} · {label(s.preferredLanguage)}</span></span>
-        <StatusBadge status={s.status} />
+      <Link href={`/ops/seniors/${s.id}`} className="row-link flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl px-3 py-3.5">
+        <span><span className="text-lg font-semibold">{s.fullName}</span> <span className="block text-sm text-soft">{s.city} · {label(s.preferredLanguage)}</span></span>
+        <span className="flex items-center gap-3"><StatusBadge status={s.status} /><Arrow /></span>
       </Link>
     </li>
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Care operations</h1>
-        <div className="flex flex-wrap gap-2">
-          <LinkButton href="/ops/responders">Local responders</LinkButton>
-          <LinkButton href="/ops/simulator">Phone simulator (test mode)</LinkButton>
+    <div className="flex flex-col gap-8">
+      <PageTitle title="Care operations" intro="Every profile you open is recorded in the audit log." actions={<>
+        <LinkButton href="/ops/responders">Local responders</LinkButton>
+        <LinkButton href="/ops/simulator" variant="secondary">Phone simulator (test mode)</LinkButton>
+      </>} />
+      <div className="grid items-start gap-6 xl:grid-cols-[1.5fr_1fr]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <OpsSosList />
+          <OpsIncidentList />
+          <AttentionList />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <ErrorBox error={error} />
+          {!seniors && !error && <Loading />}
+          {seniors && (
+            <>
+              <Card title={`Consent calls to make (${pending.length})`}>
+                {pending.length === 0 ? <p className="text-soft">None waiting.</p> : <ul className="-mx-3 divide-y divide-line">{pending.map(row)}</ul>}
+              </Card>
+              <Card title="All recent seniors">
+                {others.length === 0 ? <p className="text-soft">None yet.</p> : <ul className="-mx-3 divide-y divide-line">{others.map(row)}</ul>}
+              </Card>
+            </>
+          )}
         </div>
       </div>
-      <p className="text-slate-600">Every profile you open is recorded in the audit log.</p>
-      <OpsSosList />
-      <OpsIncidentList />
-      <AttentionList />
-      <ErrorBox error={error} />
-      {!seniors && !error && <Loading />}
-      {seniors && (
-        <>
-          <section>
-            <h2 className="mb-2 text-lg font-semibold">Consent calls to make ({pending.length})</h2>
-            {pending.length === 0 ? <p className="text-slate-600">None waiting.</p> : <ul className="flex flex-col gap-2">{pending.map(row)}</ul>}
-          </section>
-          <section>
-            <h2 className="mb-2 text-lg font-semibold">All recent seniors</h2>
-            <ul className="flex flex-col gap-2">{others.map(row)}</ul>
-          </section>
-        </>
-      )}
     </div>
   );
 }
 
 export default function Page() {
-  return <RequireAuth roles={["OPS_AGENT", "ADMIN"]}><OpsHome /></RequireAuth>;
+  return <Frame size="xl"><RequireAuth roles={["OPS_AGENT", "ADMIN"]}><OpsHome /></RequireAuth></Frame>;
 }

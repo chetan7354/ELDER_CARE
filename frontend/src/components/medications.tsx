@@ -2,10 +2,9 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { api, DOSE_STATUS, DoseRecord, Medication, SeniorDetail, label } from "@/lib/api";
-import { Button, Card, Checkbox, ErrorBox, Input, Loading, Select, TextArea, fieldError } from "@/components/ui";
+import { Badge, Button, Card, Checkbox, ErrorBox, Input, Loading, Select, TextArea, fieldError } from "@/components/ui";
 
 const SLOTS = ["MORNING", "AFTERNOON", "EVENING"];
-const TONE = { ok: "bg-teal-100 text-teal-900", warn: "bg-amber-100 text-amber-900", bad: "bg-red-100 text-red-900", neutral: "bg-slate-100 text-slate-800" };
 
 function todayIST() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
@@ -33,9 +32,9 @@ function MedicationForm({ initial, submitLabel, onSubmit, onCancel }:
     try { await onSubmit(f); } catch (err) { setError(err); } finally { setBusy(false); }
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <ErrorBox error={error} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Medicine name (as on the prescription)" required maxLength={120} value={f.name} onChange={set("name")} error={fieldError(error, "name")} />
         <Input label="How should we say it on the call?" maxLength={120} value={f.spokenName} onChange={set("spokenName")}
           hint="Optional, e.g. “BP ki goli”. Leave empty to use the name." />
@@ -46,16 +45,16 @@ function MedicationForm({ initial, submitLabel, onSubmit, onCancel }:
       </div>
       <TextArea label="Instructions (optional, as the doctor wrote)" maxLength={500} value={f.instructions} onChange={set("instructions")} />
       <fieldset className="flex flex-col gap-2">
-        <legend className="font-medium text-slate-800">Asked about on which check-in calls?</legend>
+        <legend className="font-medium text-ink">Asked about on which check-in calls?</legend>
         <div className="flex flex-wrap gap-6">
           {SLOTS.map((s) => (
             <Checkbox key={s} label={label(s)} checked={f.slots.includes(s)}
               onChange={(v) => setF({ ...f, slots: v ? [...f.slots, s] : f.slots.filter((x) => x !== s) })} />
           ))}
         </div>
-        {fieldError(error, "slots") && <p className="text-sm text-red-700">Pick at least one.</p>}
+        {fieldError(error, "slots") && <p className="text-sm text-alarm-ink">Pick at least one.</p>}
       </fieldset>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Start date" type="date" required value={f.startDate} onChange={set("startDate")} />
         <Input label="End date (optional)" type="date" value={f.endDate} onChange={set("endDate")} />
       </div>
@@ -113,38 +112,38 @@ export function MedicationsSection({ senior }: { senior: SeniorDetail }) {
   return (
     <Card title="Medicines" actions={canEdit && !adding ? <Button variant="secondary" onClick={() => setAdding(true)}>Add a medicine</Button> : undefined}>
       <div className="flex flex-col gap-5">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-soft">
           On each check-in call we ask about the medicines due then, by name, and record the answer. We never assume a medicine was taken,
           and we never advise on doses or stopping a medicine.
         </p>
         <ErrorBox error={error} />
         {adding && (
-          <div className="rounded-lg border border-slate-200 p-4">
-            <h3 className="mb-3 font-semibold">Add a medicine</h3>
+          <div className="rounded-2xl bg-sunk/60 p-4 sm:p-5">
+            <h3 className="title mb-4 text-xl">Add a medicine</h3>
             <MedicationForm initial={empty()} submitLabel="Save medicine" onCancel={() => setAdding(false)}
               onSubmit={async (f) => { await api.post(base, payload(f)); setAdding(false); reload(); }} />
           </div>
         )}
-        {active.length === 0 && !adding && <p className="text-slate-700">No medicines added yet{canEdit ? "." : ". Ask the primary family member to add them."}</p>}
-        <ul className="flex flex-col divide-y divide-slate-100">
+        {active.length === 0 && !adding && <p className="text-body">No medicines added yet{canEdit ? "." : ". Ask the primary family member to add them."}</p>}
+        <ul className="flex flex-col divide-y divide-line">
           {active.map((m) => (
-            <li key={m.id} className="py-3" data-testid="medication">
+            <li key={m.id} className="py-4" data-testid="medication">
               {editing === m.id ? (
                 <MedicationForm initial={toForm(m)} submitLabel="Save changes" onCancel={() => setEditing(null)}
                   onSubmit={async (f) => { await api.put(`${base}/${m.id}`, payload(f, m.version)); setEditing(null); reload(); }} />
               ) : (
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="font-semibold">{m.name}{m.spokenName && <span className="font-normal text-slate-600"> · said as “{m.spokenName}”</span>}</p>
-                    <p className="text-sm text-slate-700">{m.slots.map(label).join(", ")}</p>
+                    <p className="text-lg font-semibold">{m.name}{m.spokenName && <span className="font-normal text-soft"> · said as “{m.spokenName}”</span>}</p>
+                    <p className="text-sm text-body">{m.slots.map(label).join(", ")}</p>
                   </div>
                   {m.dosageText && <p className="text-sm">Dose as entered: {m.dosageText}</p>}
-                  {m.instructions && <p className="text-sm text-slate-700">{m.instructions}</p>}
-                  <p className="text-sm text-slate-600">
+                  {m.instructions && <p className="text-sm text-body">{m.instructions}</p>}
+                  <p className="text-sm text-soft">
                     From {m.startDate}{m.endDate ? ` to ${m.endDate}` : ""}{m.prescriberName ? ` · prescribed by ${m.prescriberName}` : ""}
                   </p>
                   {canEdit && stopping !== m.id && (
-                    <div className="mt-1 flex gap-2">
+                    <div className="mt-3 flex gap-3">
                       <Button variant="secondary" onClick={() => setEditing(m.id)}>Edit</Button>
                       <Button variant="danger" onClick={() => { setStopping(m.id); setReason(""); }}>Stop</Button>
                     </div>
@@ -166,15 +165,15 @@ export function MedicationsSection({ senior }: { senior: SeniorDetail }) {
         </ul>
 
         <section>
-          <h3 className="mb-2 font-semibold">Last 7 days</h3>
-          {doses.length === 0 ? <p className="text-slate-700">No answers recorded yet. They appear after each check-in call.</p> : (
-            <ul className="flex flex-col divide-y divide-slate-100" aria-label="Medicine answers">
+          <h3 className="title mb-2 text-xl">Last 7 days</h3>
+          {doses.length === 0 ? <p className="text-body">No answers recorded yet. They appear after each check-in call.</p> : (
+            <ul className="flex flex-col divide-y divide-line" aria-label="Medicine answers">
               {doses.map((d) => {
                 const st = DOSE_STATUS[d.status] ?? { text: label(d.status), tone: "neutral" as const };
                 return (
-                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span><span className="font-medium">{d.medicationName}</span> <span className="text-slate-600">· {d.doseDate} {label(d.slot)} · {sourceText(d)}{d.note ? ` · “${d.note}”` : ""}</span></span>
-                    <span className={`rounded-full px-3 py-1 text-sm font-medium ${TONE[st.tone]}`}>{st.text}</span>
+                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <span><span className="font-medium">{d.medicationName}</span> <span className="text-soft">· {d.doseDate} {label(d.slot)} · {sourceText(d)}{d.note ? ` · “${d.note}”` : ""}</span></span>
+                    <Badge tone={st.tone}>{st.text}</Badge>
                   </li>
                 );
               })}
@@ -185,8 +184,8 @@ export function MedicationsSection({ senior }: { senior: SeniorDetail }) {
         {canEdit && active.length > 0 && <RecordDose base={base} meds={active} onDone={reload} />}
         {stopped.length > 0 && (
           <details>
-            <summary className="cursor-pointer text-slate-700">Stopped medicines ({stopped.length})</summary>
-            <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-700">
+            <summary className="cursor-pointer text-body">Stopped medicines ({stopped.length})</summary>
+            <ul className="mt-2 flex flex-col gap-1 text-sm text-body">
               {stopped.map((m) => <li key={m.id}>{m.name}{m.stoppedReason ? `: ${m.stoppedReason}` : ""}</li>)}
             </ul>
           </details>
@@ -205,16 +204,16 @@ function RecordDose({ base, meds, onDone }: { base: string; meds: Medication[]; 
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   return (
-    <details className="rounded-lg border border-slate-200 p-4">
+    <details className="rounded-2xl bg-sunk/60 p-4 sm:p-5">
       <summary className="cursor-pointer font-medium">Record something you checked yourself</summary>
       <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => {
         e.preventDefault(); setError(null); setSaved(false);
         try { await api.post(`${base}/${medId}/doses`, { doseDate: date, slot, status, note: note.trim() || null }); setSaved(true); setNote(""); onDone(); }
         catch (err) { setError(err); }
       }}>
-        <p className="text-sm text-slate-600">For example, you phoned and they told you. This replaces the call&apos;s answer for that dose.</p>
+        <p className="text-sm text-soft">For example, you phoned and they told you. This replaces the call&apos;s answer for that dose.</p>
         <ErrorBox error={error} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Select label="Medicine" value={medId} onChange={(e) => setMedId(e.target.value)}>
             {meds.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </Select>
@@ -227,7 +226,7 @@ function RecordDose({ base, meds, onDone }: { base: string; meds: Medication[]; 
           </Select>
         </div>
         <Input label="Note (optional)" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-        <div className="flex items-center gap-3"><Button type="submit">Save</Button>{saved && <span role="status" className="text-teal-800">Saved</span>}</div>
+        <div className="flex items-center gap-3"><Button type="submit">Save</Button>{saved && <span role="status" className="text-peacock-deep">Saved</span>}</div>
       </form>
     </details>
   );

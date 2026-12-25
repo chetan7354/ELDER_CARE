@@ -6,7 +6,7 @@ import { api, ApiError, devicePoint, SeniorSummary, SosView } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { RequireAuth } from "@/components/require-auth";
 import { CallNow, SosLive, SosPress } from "@/components/sos";
-import { ErrorBox, Input, Loading } from "@/components/ui";
+import { ErrorBox, Input, Loading, Page as Frame } from "@/components/ui";
 
 const PHONE_KEY = "carecircle.sos.phone";
 const savedPhone = () => { try { return localStorage.getItem(PHONE_KEY) ?? ""; } catch { return ""; } };
@@ -58,8 +58,8 @@ function Emergency({ initial }: { initial: string }) {
   const chosen = seniors.find((s) => s.id === who);
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-5">
-      <h1 className="text-2xl font-semibold">Emergency help</h1>
+    <div className="flex flex-col gap-6">
+      <h1 className="display text-3xl">Emergency help</h1>
       <ErrorBox error={error} />
       {open === null && !error ? <Loading /> : shown ? (
         <SosLive key={shown.id} s={shown} me={shown.source === "SELF"} actions={{
@@ -76,18 +76,18 @@ function Emergency({ initial }: { initial: string }) {
         <>
           {seniors.length > 0 && (
             <fieldset>
-              <legend className="mb-2 font-medium">Who needs help?</legend>
+              <legend className="title mb-3 text-xl">Who needs help?</legend>
               <div className="flex flex-wrap gap-2">
                 {[{ id: "me", name: "Me" }, ...seniors.map((s) => ({ id: s.id, name: `${s.preferredName}${s.honorific ? ` ${s.honorific}` : ""}` }))].map((o) => (
-                  <label key={o.id} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 bg-white px-4 ${who === o.id ? "border-red-700 font-semibold" : "border-slate-300"}`}>
-                    <input type="radio" name="who" className="h-4 w-4 accent-red-700" checked={who === o.id} onChange={() => setWho(o.id)} />{o.name}
+                  <label key={o.id} className={`inline-flex min-h-13 cursor-pointer items-center gap-2.5 rounded-full border-2 px-5 text-lg transition-colors ${who === o.id ? "border-alarm bg-alarm-wash font-semibold" : "border-line-strong bg-white"}`}>
+                    <input type="radio" name="who" className="size-5 accent-alarm" checked={who === o.id} onChange={() => setWho(o.id)} />{o.name}
                   </label>
                 ))}
               </div>
             </fieldset>
           )}
           <SosPress key={who} usesDevice={who === "me"} onSend={start} />
-          <p className="text-slate-700">
+          <p className="text-body">
             {who === "me"
               ? "We send your location, name and number to the verified helper or hospital who accepts. Others only see how far away you are."
               : `Help goes to the home saved for ${chosen?.preferredName ?? "them"}, not to where you are now.`}
@@ -97,7 +97,7 @@ function Emergency({ initial }: { initial: string }) {
               hint="With country code, e.g. +919876543210. This phone remembers it." />
           )}
           <CallNow />
-          <p className="text-sm text-slate-600">CareCircle is not an ambulance service. If life is in danger, call 112 first.</p>
+          <p className="text-sm text-soft">CareCircle is not an ambulance service. If life is in danger, call 112 first.</p>
         </>
       )}
     </div>
@@ -112,8 +112,10 @@ function ForPerson() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<Loading />}>
-      <RequireAuth roles={["FAMILY", "RESPONDER"]}><ForPerson /></RequireAuth>
-    </Suspense>
+    <Frame size="sm" still>
+      <Suspense fallback={<Loading />}>
+        <RequireAuth roles={["FAMILY", "RESPONDER"]}><ForPerson /></RequireAuth>
+      </Suspense>
+    </Frame>
   );
 }

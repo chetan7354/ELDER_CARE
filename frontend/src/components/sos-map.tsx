@@ -22,7 +22,7 @@ export function SosMap({ person, helper }: { person: P; helper: P | null }) {
     s.person.setLatLng(a);
     if (b) {
       if (s.helper) s.helper.setLatLng(b);
-      else s.helper = s.L.marker(b, { icon: s.pin("helper", "#0f766e"), keyboard: false }).addTo(s.map);
+      else s.helper = s.L.marker(b, { icon: s.pin("helper", "#0b5f58"), keyboard: false }).addTo(s.map);
       s.map.fitBounds(s.L.latLngBounds([a, b]), { padding: [40, 40], maxZoom: 16 });
     } else {
       s.helper?.remove();
@@ -42,7 +42,7 @@ export function SosMap({ person, helper }: { person: P; helper: P | null }) {
       });
       const map = L.map(box.current, { zoomControl: false, scrollWheelZoom: false }).setView(latest.current.person, 15);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
-      state.current = { map, L, pin, helper: null, person: L.marker(latest.current.person, { icon: pin("person", "#b91c1c"), keyboard: false }).addTo(map) };
+      state.current = { map, L, pin, helper: null, person: L.marker(latest.current.person, { icon: pin("person", "#c4161c"), keyboard: false }).addTo(map) };
       draw();
     });
     return () => { gone = true; state.current?.map.remove(); state.current = null; };
@@ -53,5 +53,5 @@ export function SosMap({ person, helper }: { person: P; helper: P | null }) {
     draw();
   }, [person, helper]);
 
-  return <div ref={box} data-testid="sos-map" role="img" aria-label="Map of the person and the helper" className="isolate h-64 w-full rounded-lg border border-slate-300 bg-slate-100" />;
+  return <div ref={box} data-testid="sos-map" role="img" aria-label="Map of the person and the helper" className="isolate h-72 w-full overflow-hidden rounded-[1.75rem] border border-line-strong bg-sunk" />;
 }
