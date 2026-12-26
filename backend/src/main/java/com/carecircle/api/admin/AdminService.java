@@ -27,9 +27,11 @@ public class AdminService {
     private final PasswordEncoder encoder;
     private final AuditService audit;
     private final Clock clock;
+    private final AccountDeletionService accounts;
 
     public AdminService(UserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder encoder,
-                        AuditService audit, Clock clock) {
+                        AuditService audit, Clock clock, AccountDeletionService accounts) {
+        this.accounts = accounts;
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.encoder = encoder;
@@ -62,7 +64,11 @@ public class AdminService {
         if (admin.getId().equals(userId)) {
             throw ApiException.badRequest("CANNOT_CHANGE_SELF", "You cannot change your own status");
         }
-        User u = users.findById(userId).orElseThrow(() -> ApiException.notFound("User"));
+        User u = users.findById(userId).filter(x -> !x.isDeleted()).orElseThrow(() -> ApiException.notFound("User"));
+        if ("SUSPENDED".equals(status)) {
+            var live = accounts.liveWork(userId);
+            if (!live.isEmpty()) throw ApiException.conflict("ACCOUNT_IN_USE", live.getFirst().text());
+        }
         u.setStatus(status);
         users.saveAndFlush(u);
         if ("SUSPENDED".equals(status)) refreshTokens.revokeAllForUser(userId, clock.instant());
@@ -74,7 +80,7 @@ public class AdminService {
     @Transactional
     public MeResponse setPermissions(User admin, UUID userId, Set<StaffPermission> perms) {
         requireAdmin(admin);
-        User u = users.findById(userId).orElseThrow(() -> ApiException.notFound("User"));
+        User u = users.findById(userId).filter(x -> !x.isDeleted()).orElseThrow(() -> ApiException.notFound("User"));
         if (!u.getRole().isStaff()) {
             throw ApiException.badRequest("NOT_STAFF", "Permissions apply to staff accounts only");
         }

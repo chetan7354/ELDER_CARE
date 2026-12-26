@@ -46,6 +46,8 @@ test("family asks for a check, the nearest verified responder accepts, visits, a
   await ops.getByLabel("Email or phone (+91…)", { exact: true }).fill(ADMIN_EMAIL);
   await ops.getByLabel("Password", { exact: true }).filter({ visible: true }).fill(ADMIN_PASSWORD);
   await ops.getByRole("button", { name: "Sign in" }).click();
+  await expect(ops.getByRole("heading", { name: "Everyone on CareCircle" })).toBeVisible();
+  await ops.getByRole("link", { name: "Operations", exact: true }).click();
   await expect(ops.getByRole("heading", { name: "Care operations" })).toBeVisible();
   await ops.getByRole("link", { name: new RegExp(parent) }).first().click();
   for (const purpose of ["SCHEDULED_CALLS", "RESPONDER_VISITS"]) {

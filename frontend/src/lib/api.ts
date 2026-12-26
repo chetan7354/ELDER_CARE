@@ -227,7 +227,8 @@ export function distanceText(m: number) {
 }
 /** Where each role lands after signing in. */
 export function homeFor(role: Role | undefined) {
-  if (role === "OPS_AGENT" || role === "ADMIN") return "/ops";
+  if (role === "ADMIN") return "/owner";
+  if (role === "OPS_AGENT") return "/ops";
   if (role === "RESPONDER") return "/responder";
   return "/family";
 }
@@ -271,3 +272,24 @@ export function devicePoint(timeoutMs: number): Promise<DevicePoint | null> {
   });
 }
 export const directionsUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+
+export type AccountKind = "FAMILY" | "HELPER" | "HOSPITAL" | "TEAM";
+export type OwnerOverview = {
+  families: number; parents: number; parentsWithCalls: number; helpers: number; helpersVerified: number; helpersPending: number;
+  hospitals: number; hospitalsVerified: number; hospitalsPending: number; onDuty: number; team: number; blocked: number;
+  newThisWeek: number; liveEmergencies: number; openAlerts: number;
+};
+export type Account = {
+  id: string; kind: AccountKind; role: Role; fullName: string; email: string | null; phone: string | null; status: "ACTIVE" | "SUSPENDED";
+  createdAt: string; lastLoginAt: string | null; self: boolean;
+  parents: { id: string; name: string; city: string; relationship: string; primary: boolean; status: SeniorStatus }[];
+  helper: {
+    responderId: string; organisationName: string | null; city: string; verificationStatus: string; verificationNote: string | null;
+    verifiedByName: string | null; verifiedAt: string | null; onDuty: boolean; hasVehicle: boolean; completedJobs: number;
+  } | null;
+};
+export type AccountPage = { items: Account[]; total: number; page: number; pageSize: number };
+export type DeletionPreview = {
+  id: string; fullName: string; blockers: { text: string; link: string }[]; parentsErased: { id: string; name: string }[];
+  handOvers: { parentId: string; parentName: string; newPrimaryName: string }[];
+};

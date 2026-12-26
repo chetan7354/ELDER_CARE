@@ -70,7 +70,9 @@ public class SosHelperService {
             throw ApiException.conflict("ALREADY_ON_A_VISIT", "Finish your current visit before accepting another");
         }
         Timestamp now = Timestamp.from(clock.instant());
-        jdbc.sql("update sos_offers set status = 'ACCEPTED', accepted_at = :now where id = :id").param("now", now).param("id", offerId).update();
+        int n = jdbc.sql("update sos_offers set status = 'ACCEPTED', accepted_at = :now where id = :id and status = 'OFFERED'")
+                .param("now", now).param("id", offerId).update();
+        if (n == 0) throw ApiException.conflict("NOT_POSSIBLE_NOW", "This request is no longer open"); // their account was closed meanwhile
         jdbc.sql("update sos_offers set status = 'TAKEN' where sos_id = :s and status = 'OFFERED'").param("s", r.id()).update();
         setStatus(r.id(), "ASSIGNED");
         String who = name(user, me);

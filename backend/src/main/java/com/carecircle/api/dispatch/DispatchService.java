@@ -260,8 +260,9 @@ public class DispatchService {
             throw ApiException.conflict("ALREADY_ON_A_VISIT", "Finish your current visit before accepting another");
         }
         try {
-            jdbc.sql("update responder_assignments set status = 'ACCEPTED', responded_at = :now, version = version + 1 where id = :id and status = 'OFFERED'")
+            int n = jdbc.sql("update responder_assignments set status = 'ACCEPTED', responded_at = :now, version = version + 1 where id = :id and status = 'OFFERED'")
                     .param("now", Timestamp.from(clock.instant())).param("id", offerId).update();
+            if (n == 0) throw ApiException.conflict("OFFER_CLOSED", "This request is no longer open"); // their account was closed meanwhile
         } catch (DuplicateKeyException e) {
             // ra_one_live_visit_per_responder: they are already on another visit.
             throw ApiException.conflict("ALREADY_ON_A_VISIT", "Finish your current visit before accepting another");

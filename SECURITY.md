@@ -53,6 +53,14 @@ and are covered by tests.
 - Data minimisation: AI receives preferred name, language, due medicine names and open follow-ups only.
 - Backups: daily snapshots + PITR (7–35 days), restore tested quarterly (DEPLOYMENT.md).
 
+### Deleting an account
+- The owner (ADMIN) can delete any account but their own, with a reason; it is audited and can't be undone.
+- Erased: name, email, phone, password, sessions, inbox, location, and their part in invitations and own emergencies.
+- A parent goes to the next family member; if there is none, their profile, health data, medicines, contacts, transcripts and
+  alert notes are erased too. The owner is shown this first, and the server refuses if it has changed since.
+- Kept: consent records, audit log, and the bare facts of past alerts and visits. Notes on other families' alerts keep a
+  helper's short name. Database backups and the telephony event log are not rewritten. Retention periods need counsel.
+
 ### Input & API
 - Bean Validation on every request DTO **(built)**; unknown JSON fields rejected **(built)**.
 - Consistent error format, no stack traces to clients **(built)**.

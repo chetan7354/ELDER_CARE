@@ -129,6 +129,7 @@ public class ResponderService {
                        + (select count(*) from sos_offers o where o.responder_id = r.id and o.status = 'COMPLETED'),
                        r.kind, r.organisation_name, r.has_vehicle
                 from responders r join users u on u.id = r.user_id left join users v on v.id = r.verified_by
+                where u.deleted_at is null
                 order by case r.verification_status when 'PENDING' then 0 when 'VERIFIED' then 1 else 2 end, r.created_at
                 """).query((rs, i) -> new ResponderAdminView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                 rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), ts(rs, 9), rs.getBoolean(10),
@@ -144,7 +145,8 @@ public class ResponderService {
         int n = jdbc.sql("""
                 update responders set verification_status = :s, verification_note = :n, verified_by = :by, verified_at = now(),
                        available = case when :s = 'VERIFIED' then available else false end,
-                       updated_at = now(), version = version + 1 where id = :id
+                       updated_at = now(), version = version + 1
+                where id = :id and exists (select 1 from users u where u.id = user_id and u.deleted_at is null)
                 """).param("s", req.status()).param("n", req.note().trim()).param("by", staff.getId()).param("id", responderId).update();
         if (n == 0) throw ApiException.notFound("Responder");
         audit.record(Entry.of(staff.getId(), "RESPONDER_" + req.status(), "responder", responderId, null)
