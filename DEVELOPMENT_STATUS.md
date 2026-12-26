@@ -73,7 +73,7 @@ Last updated: 2026-12-24
 - Rate limiter is in-memory: correct for one API instance only. Move to Redis before scaling out.
 - No MFA for staff yet (required before production).
 - Health profile and access notes are not column-encrypted yet (storage-level encryption only).
-- Primary-role transfer has no endpoint (support-only for now).
+- Primary-role transfer has no endpoint of its own; it happens only when the owner deletes the primary member's account.
 - Docker images are built and the full stack is started by the `docker-compose` CI job (no Docker daemon in the dev environment).
 - Next.js keeps recently visited pages mounted but hidden (React Activity); harmless for users, but tests must target visible elements.
 - An answered call that never gets a "completed" status stays open (no maximum call duration yet). Add a max-duration timeout before real telephony.

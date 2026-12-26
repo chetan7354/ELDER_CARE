@@ -25,6 +25,7 @@ Each test truncates all tables first, so tests are independent and order-free.
 | 2026-12-25 | backend `mvn test` | **107 passed, 0 failed** (adds PasswordReset 8: reset by emailed link ends old sessions, unknown email gets the same answer and no email, single use, 30-min expiry, newer link retires older, weak password keeps link usable, reset clears lockout, no provider → nothing sent, per-email rate limit) |
 | 2026-12-25 | browser e2e (Chrome) | **9 passed** (adds forgot password: link on sign in, honest "email not set up" note, link required, invalid link refused) |
 | 2026-12-25 | backend `mvn test`, browser e2e | **125 backend tests, 10 browser tests** (adds Sos 14 and the emergency-booking browser flow) |
+| 2026-12-26 | backend `mvn test`, browser e2e | **132 backend tests, 11 browser tests** (adds OwnerPanel 7 and the owner-panel browser flow) |
 | 2026-12-24 | Start-up time, one CPU core, same jar and DB | fat jar 12.9–14.2 s → unpacked + class-data sharing + quick compiler **4.3 s** |
 | 2026-12-20 | Manual smoke: packaged jar booted against fresh DB; `/actuator/health` UP; register 201; unauthenticated `/seniors` 401; boot without JWT secret refused | Pass |
 | 2026-12-20 | Web: `npm run lint`, `npm run build` | Pass |

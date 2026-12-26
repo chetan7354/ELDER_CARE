@@ -19,15 +19,15 @@ export function Mark({ className = "size-9" }: { className?: string }) {
 
 const STAFF_NAV = [["/ops", "Operations"], ["/ops/responders", "Responders"], ["/ops/simulator", "Simulator"]] as const;
 
-function StaffLinks({ path }: { path: string | null }) {
-  return STAFF_NAV.map(([href, text]) => (
+function StaffLinks({ path, owner }: { path: string | null; owner: boolean }) {
+  return [...(owner ? [["/owner", "Owner"] as const] : []), ...STAFF_NAV].map(([href, text]) => (
     <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
       className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-body transition-colors hover:bg-sunk aria-[current=page]:bg-ink aria-[current=page]:text-white">
       {text}
     </Link>
   ));
 }
-function StaffLinksHere() { return <StaffLinks path={usePathname()} />; }
+function StaffLinksHere({ owner }: { owner: boolean }) { return <StaffLinks path={usePathname()} owner={owner} />; }
 
 export function AppHeader() {
   const { user, loading, signOut } = useSession();
@@ -43,7 +43,7 @@ export function AppHeader() {
         </Link>
         {staff && (
           <nav aria-label="Care team" className="order-last -mx-4 flex w-screen gap-1 overflow-x-auto px-4 pb-2 md:order-none md:mx-0 md:w-auto md:p-0">
-            <Suspense fallback={<StaffLinks path={null} />}><StaffLinksHere /></Suspense>
+            <Suspense fallback={<StaffLinks path={null} owner={user.role === "ADMIN"} />}><StaffLinksHere owner={user.role === "ADMIN"} /></Suspense>
           </nav>
         )}
         {user && (

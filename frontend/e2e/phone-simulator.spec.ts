@@ -35,6 +35,8 @@ async function familyWithConsentedParent(browser: Browser, tag: string, fullName
   await ops.getByLabel("Email or phone (+91…)", { exact: true }).fill(ADMIN_EMAIL);
   await ops.getByLabel("Password", { exact: true }).filter({ visible: true }).fill(ADMIN_PASSWORD);
   await ops.getByRole("button", { name: "Sign in" }).click();
+  await expect(ops.getByRole("heading", { name: "Everyone on CareCircle" })).toBeVisible();
+  await ops.getByRole("link", { name: "Operations", exact: true }).click();
   await expect(ops.getByRole("heading", { name: "Care operations" })).toBeVisible();
   await ops.getByRole("link", { name: new RegExp(fullName) }).first().click();
   await ops.getByLabel("Evidence reference", { exact: true }).fill(`consent-${tag}-${run}`);

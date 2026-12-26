@@ -60,7 +60,7 @@ test("one tap brings the nearest helper, who is followed live to the hospital; a
   await ops.getByLabel("Email or phone (+91…)", { exact: true }).fill(ADMIN_EMAIL);
   await ops.getByLabel("Password", { exact: true }).filter({ visible: true }).fill(ADMIN_PASSWORD);
   await ops.getByRole("button", { name: "Sign in" }).click();
-  await expect(ops.getByRole("heading", { name: "Care operations" })).toBeVisible();
+  await expect(ops.getByRole("heading", { name: "Everyone on CareCircle" })).toBeVisible();
   await ops.goto("/ops/responders");
   for (const name of [`Imran ${letters} Shaikh`, `City Hospital ${letters}`]) {
     const row = ops.getByTestId("responder-row").filter({ hasText: name });

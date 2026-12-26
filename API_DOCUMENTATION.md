@@ -73,8 +73,12 @@ Purposes: `SCHEDULED_CALLS, CALL_RECORDING, HEALTH_DATA, FAMILY_SHARING, RESPOND
 | Method | Path | Notes |
 | --- | --- | --- |
 | POST | `/admin/staff` | ADMIN. `{fullName, email, phone?, password, role (OPS_AGENT/ADMIN), permissions? [HEALTH_DATA, RESPONDER_VERIFY]}` |
-| PATCH | `/admin/users/{id}/status` | ADMIN. `{status ACTIVE/SUSPENDED, reason}`. Suspension takes effect immediately and revokes sessions. |
+| PATCH | `/admin/users/{id}/status` | ADMIN. `{status ACTIVE/SUSPENDED, reason}`. Suspension takes effect immediately and revokes sessions. 409 `ACCOUNT_IN_USE` while they have a live emergency or are helping someone. |
 | PUT | `/admin/users/{id}/permissions` | ADMIN. Staff only. |
+| GET | `/admin/overview` | ADMIN. Counts for the owner's panel: families, parents, helpers and hospitals (verified / waiting), on duty, blocked, live emergencies, open alerts |
+| GET | `/admin/accounts?kind=FAMILY\|HELPER\|HOSPITAL\|TEAM&q=&show=ALL\|PENDING\|BLOCKED&page=` | ADMIN. 20 per page. Search covers name, email, phone, city, hospital and a family's parents |
+| GET | `/admin/accounts/{id}/deletion` | ADMIN. What deleting would do: `blockers`, `parentsErased`, `handOvers` |
+| POST | `/admin/accounts/{id}/deletion` | ADMIN. `{reason, parentsErased: [ids shown to the owner]}`. 204; 409 `ACCOUNT_IN_USE` (live emergency, visit or open alert) or `DELETION_CHANGED` (family changed since the preview). Can't be undone; not for your own account |
 | GET | `/admin/audit-logs?seniorId=&limit=` | ADMIN |
 
 ## Medicines (health data: VIEW_HEALTH to read, EDIT_HEALTH to change; staff need HEALTH_DATA)

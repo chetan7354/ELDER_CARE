@@ -57,6 +57,7 @@ public class User {
     void touch() { updatedAt = Instant.now(); }
 
     public boolean isActive() { return "ACTIVE".equals(status) && deletedAt == null; }
+    public boolean isDeleted() { return deletedAt != null; }
     public boolean isLocked(Instant now) { return lockedUntil != null && lockedUntil.isAfter(now); }
 
     public void recordFailedLogin(Instant now, int maxAttempts, long lockMinutes) {
