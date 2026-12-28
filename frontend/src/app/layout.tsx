@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Anek_Devanagari } from "next/font/google";
 import "./globals.css";
 import { SessionProvider } from "@/lib/session";
 import { AppHeader } from "@/components/header";
+import { FamilyTabBar } from "@/components/family-nav";
 
 // One variable family for English and Hindi, so both scripts share the same drawing.
 const anek = Anek_Devanagari({ subsets: ["latin", "devanagari"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
@@ -27,6 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SessionProvider>
           <AppHeader />
           <main>{children}</main>
+          <Suspense><FamilyTabBar /></Suspense>
         </SessionProvider>
       </body>
     </html>

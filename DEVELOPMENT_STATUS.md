@@ -15,6 +15,7 @@ Last updated: 2026-12-24
 
 ## Completed modules
 - **Identity**: register (family), login, refresh-token rotation with reuse detection, logout, `/me`, bcrypt, lockout, rate limiting, immediate suspension.
+- **Home, menu and mood check-in** (CareCircle 2.0, PR 2): family accounts start at `/home` with a bottom menu on phones (Home, Health, Profile) and the same links in the header on larger screens. Connect and BreakFree are added when their first features work. Private mood check-in for adults who agree first; `/support` lists crisis lines without sign-in; `/profile` erases mood data.
 - **Roles & permissions**: FAMILY / SENIOR / RESPONDER / OPS_AGENT / ADMIN; staff permissions `HEALTH_DATA`, `RESPONDER_VERIFY`; relationship-scoped family permissions.
 - **Senior profiles**: create (PENDING_CONSENT), list, view, update with optimistic locking, minimal health profile.
 - **Family management**: members, permission edits, removal rules, invitations (hashed, expiring, single-use, identity-matched).
@@ -74,6 +75,9 @@ Last updated: 2026-12-24
 - Rate limiter is in-memory: correct for one API instance only. Move to Redis before scaling out.
 - No MFA for staff yet (required before production).
 - Health profile and access notes are not column-encrypted yet (storage-level encryption only).
+- Mood notes are not column-encrypted (same as health notes); no page or API shows them to others, but someone with direct database access could read them.
+- Mood notes are checked against the same fixed phrases as calls, only to show help to the writer. Nobody is alerted, and wording outside the list is missed, so the help link is always visible. A clinician should review the phrases and crisis texts before launch.
+- The 18+ check for mood is the person's own statement; age is not verified. Alerting a trusted contact is not built.
 - Primary-role transfer has no endpoint of its own; it happens only when the owner deletes the primary member's account.
 - Docker images are built and the full stack is started by the `docker-compose` CI job (no Docker daemon in the dev environment).
 - Next.js keeps recently visited pages mounted but hidden (React Activity); harmless for users, but tests must target visible elements.
@@ -94,7 +98,7 @@ Last updated: 2026-12-24
 See [docs/IMPLEMENTATION_PLAN.md §3](docs/IMPLEMENTATION_PLAN.md). Most urgent to start now because approvals take weeks: **Exotel business KYC + ExoPhone**, **DLT registration**, **Meta Business verification for WhatsApp**.
 
 ## Test results
-107/107 backend tests and 9/9 browser end-to-end tests passing on 2026-12-25 (browser tests also run with the online settings: proxy key + public-deployment guard). Details in [TESTING.md](TESTING.md).
+177/177 backend tests and 14/14 browser end-to-end tests passing on 2026-12-28. The browser tests last ran with the online settings (proxy key + public-deployment guard) on 2026-12-25. Details in [TESTING.md](TESTING.md).
 
 ## Next implementation tasks
 1. Medicine reminders as push/SMS between calls (needs a notification channel, Phase 4) and day-of-week schedules for medicines (daily only today).

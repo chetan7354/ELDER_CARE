@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { api, formatTime, InboxItem, SAFETY_LABEL, SAFETY_TONE, SeniorToday } from "@/lib/api";
+import { formatTime, SAFETY_LABEL, SAFETY_TONE, SeniorToday } from "@/lib/api";
 import { RequireAuth } from "@/components/require-auth";
 import { ActiveSosBanner } from "@/components/sos";
+import { AlertsForYou, useFamilyToday } from "@/components/family-today";
 import { DayRing } from "@/components/day-ring";
 import { ErrorBox, LinkButton, Loading, Page as Frame, PageTitle, TONE_CLS } from "@/components/ui";
 
@@ -50,40 +50,14 @@ function ParentCard({ s }: { s: SeniorToday }) {
 }
 
 function FamilyHome() {
-  const [today, setToday] = useState<SeniorToday[] | null>(null);
-  const [inbox, setInbox] = useState<InboxItem[]>([]);
-  const [error, setError] = useState<unknown>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = () => Promise.all([api.get<SeniorToday[]>("/family/dashboard"), api.get<InboxItem[]>("/me/notifications?limit=5")])
-      .then(([d, n]) => { if (alive) { setToday(d); setInbox(n); } }).catch((e) => { if (alive) setError(e); });
-    void load();
-    const t = setInterval(load, 30000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
+  const { today, inbox, error } = useFamilyToday();
 
   return (
     <div className="flex flex-col gap-8">
       <PageTitle title="Your family" actions={<LinkButton href="/family/seniors/new">Add a parent</LinkButton>} />
       <ActiveSosBanner />
       <ErrorBox error={error} />
-      {inbox.some((n) => !n.readAt) && (
-        <section>
-          <h2 className="title mb-3 text-2xl">Alerts for you</h2>
-          <ul className="flex flex-col gap-3">
-            {inbox.filter((n) => !n.readAt).map((n) => (
-              <li key={n.id}>
-                <Link href={n.incidentId ? `/family/incidents/${n.incidentId}` : "/family"}
-                  onClick={() => { void api.post(`/me/notifications/${n.id}/read`); }}
-                  className="block rounded-2xl border-l-8 border-lamp bg-lamp-wash px-5 py-4 text-lamp-ink transition-colors hover:border-lamp-ink">
-                  <span className="block text-lg font-bold">{n.title}</span>
-                  <span className="block">{formatTime(n.createdAt)} · {n.body}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <AlertsForYou inbox={inbox} />
       {!today && !error && <Loading />}
       {today?.length === 0 && (
         <div className="grid items-center gap-8 rounded-[2rem] bg-peacock-wash p-6 sm:p-10 md:grid-cols-[1fr_1fr]">

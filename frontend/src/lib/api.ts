@@ -230,6 +230,7 @@ export function homeFor(role: Role | undefined) {
   if (role === "ADMIN") return "/owner";
   if (role === "OPS_AGENT") return "/ops";
   if (role === "RESPONDER") return "/responder";
+  if (role === "FAMILY") return "/home";
   return "/family";
 }
 export type InboxItem = { id: string; seniorId: string | null; incidentId: string | null; kind: string; title: string; body: string; createdAt: string; readAt: string | null };
@@ -293,3 +294,11 @@ export type DeletionPreview = {
   id: string; fullName: string; blockers: { text: string; link: string }[]; parentsErased: { id: string; name: string }[];
   handOvers: { parentId: string; parentName: string; newPrimaryName: string }[];
 };
+
+export type Mood = "HAPPY" | "NEUTRAL" | "SAD" | "STRESSED" | "ANXIOUS" | "LONELY";
+export type MoodEntry = { id: string; mood: Mood; note: string | null; createdAt: string };
+export type WellnessView = { consented: boolean; consentedAt: string | null; moods: MoodEntry[] };
+/** "support" only decides which help to show the writer. It is not stored and nobody else is told. */
+export type MoodSaved = { entry: MoodEntry; support: "CRISIS" | "EMERGENCY" | null };
+/** The privacy note a person agrees to in components/mood.tsx. Change both together, and the API's copy. */
+export const WELLNESS_NOTICE_VERSION = "2026-12";
