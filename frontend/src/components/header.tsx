@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useSession } from "@/lib/session";
 import { homeFor } from "@/lib/api";
+import { FamilyTopNav } from "./family-nav";
 
 /** One home, with someone on the circle around it. */
 export function Mark({ className = "size-9" }: { className?: string }) {
@@ -46,13 +47,14 @@ export function AppHeader() {
             <Suspense fallback={<StaffLinks path={null} owner={user.role === "ADMIN"} />}><StaffLinksHere owner={user.role === "ADMIN"} /></Suspense>
           </nav>
         )}
+        {user?.role === "FAMILY" && <Suspense><FamilyTopNav /></Suspense>}
         {user && (
           <div className="flex items-center gap-1 text-body sm:gap-2">
             {(user.role === "FAMILY" || user.role === "RESPONDER") && <Link href="/emergency" className="btn btn-alarm max-sm:px-4">Emergency</Link>}
             <span className="hidden max-w-44 truncate pl-3 font-medium lg:inline">{user.fullName}</span>
             <button
               onClick={async () => { await signOut(); router.push("/login"); }}
-              className="min-h-11 whitespace-nowrap rounded-full px-2 sm:px-3 font-semibold transition-colors hover:bg-sunk">
+              className={`min-h-11 whitespace-nowrap rounded-full px-2 sm:px-3 font-semibold transition-colors hover:bg-sunk ${user.role === "FAMILY" ? "max-md:hidden" : ""}`}>
               Sign out
             </button>
           </div>

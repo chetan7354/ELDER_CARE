@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
-import { auth } from "@/lib/api";
+import { auth, homeFor } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { AuthFrame } from "@/components/auth-frame";
 import { Button, ErrorBox, Input, fieldError } from "@/components/ui";
@@ -23,10 +23,10 @@ function RegisterForm() {
     setBusy(true);
     setError(null);
     try {
-      await auth.register(fullName.trim(), email.trim(), password);
+      const { user } = await auth.register(fullName.trim(), email.trim(), password);
       await reload();
       const next = params.get("next");
-      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/family");
+      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : homeFor(user.role));
     } catch (err) {
       setError(err);
     } finally {
