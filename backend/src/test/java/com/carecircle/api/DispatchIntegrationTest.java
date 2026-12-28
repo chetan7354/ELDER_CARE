@@ -80,6 +80,46 @@ class DispatchIntegrationTest extends IntegrationTestBase {
         assertThat((Object) JsonPath.read(famView, "$.dispatch[0].responderPhone")).isNull();
     }
 
+    @Test
+    void selfHarmWordsAlertPeopleButNeverSendAHelperByThemselves() throws Exception {
+        Responder near = responder("Ravi Kumar", 0.8, true, true);
+        sayOnACall("I want to kill myself");
+        String list = perform(son, get("/api/v1/seniors/" + senior + "/incidents")).andReturn().getResponse().getContentAsString();
+        assertThat((List<String>) JsonPath.read(list, "$[*].category")).containsExactly("UNUSUAL_DISTRESS");
+        assertThat((String) JsonPath.read(list, "$[0].priority")).isEqualTo("CRITICAL");
+        assertThat((String) JsonPath.read(list, "$[0].status")).isEqualTo("ESCALATED"); // care team has it at once
+        String inbox = perform(son, get("/api/v1/me/notifications")).andReturn().getResponse().getContentAsString();
+        assertThat((String) JsonPath.read(inbox, "$[0].body")).contains("call them now").doesNotContain("kill");
+
+        String incident = JsonPath.read(list, "$[0].id");
+        assertThat(offers(incident)).isEmpty();
+        assertThat(visits(near)).isEqualTo("[]");
+        assertThat(timeline(incident)).contains("HELPER_NOT_SENT_AUTOMATICALLY");
+
+        // People can still decide that someone should go.
+        perform(admin, post("/api/v1/incidents/" + incident + "/dispatch/retry"), Map.of()).andExpect(status().isOk());
+        assertThat(offers(incident)).hasSize(1);
+    }
+
+    @Test
+    void aFallSaidTogetherWithSelfHarmWordsStillSendsAHelper() throws Exception {
+        responder("Ravi Kumar", 0.8, true, true);
+        sayOnACall("I just fell in the bathroom and I don\u2019t want to live");
+        String list = perform(son, get("/api/v1/seniors/" + senior + "/incidents")).andReturn().getResponse().getContentAsString();
+        assertThat((List<String>) JsonPath.read(list, "$[*].category")).containsExactlyInAnyOrder("UNUSUAL_DISTRESS", "REPORTED_FALL");
+        List<String> fall = JsonPath.read(list, "$[?(@.category=='REPORTED_FALL')].id");
+        assertThat(offers(fall.get(0))).hasSize(1);
+    }
+
+    private void sayOnACall(String words) throws Exception {
+        perform(admin, post("/api/v1/simulator/checkins"), Map.of("seniorId", senior.toString(), "slot", "MORNING")).andExpect(status().isOk());
+        List<String> calls = JsonPath.read(perform(admin, get("/api/v1/simulator/calls")).andReturn().getResponse().getContentAsString(), "$[*].callId");
+        String path = "/api/v1/simulator/calls/" + calls.get(0);
+        perform(admin, post(path + "/events"), Map.of("event", "ANSWERED")).andExpect(status().isOk());
+        perform(admin, post(path + "/conversation"), Map.of()).andExpect(status().isOk());
+        perform(admin, post(path + "/say"), Map.of("text", words)).andExpect(status().isOk());
+    }
+
     // Scenario 9 variant: no answer in time → the next nearest is asked.
     @Test
     void noAnswerInTimeMovesToTheNextNearest() throws Exception {

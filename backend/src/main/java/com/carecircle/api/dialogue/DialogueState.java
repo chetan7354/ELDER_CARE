@@ -7,6 +7,9 @@ import java.util.Map;
 
 /** Serializable conversation state kept in call_sessions.state between turns. */
 public class DialogueState {
+    /** After words about suicide or self-harm: stop the usual questions and close with support. */
+    public static final String SUPPORT = "SUPPORT";
+
     public String step = "START";
     public String slot;
     public String language;

@@ -1,5 +1,6 @@
 package com.carecircle.api.calls;
 
+import com.carecircle.api.incidents.IncidentService;
 import com.carecircle.api.medications.MedicationService;
 import com.carecircle.api.dialogue.ScriptedDialogueEngine;
 import java.util.LinkedHashMap;
@@ -54,7 +55,7 @@ public class CallEngine {
     private final TelephonyProvider telephony;
     private final DialogueEngine dialogue;
     private final MedicationService medications;
-    private final com.carecircle.api.incidents.IncidentService incidents;
+    private final IncidentService incidents;
     private final JobQueue jobs;
     private final AuditService audit;
     private final JdbcClient jdbc;
@@ -66,7 +67,7 @@ public class CallEngine {
                       ElderlyProfileRepository seniors, ConsentService consent, TelephonyProvider telephony,
                       DialogueEngine dialogue, JobQueue jobs, AuditService audit, JdbcClient jdbc, ObjectMapper json,
                       CallProperties props, Clock clock, MedicationService medications,
-                      @org.springframework.context.annotation.Lazy com.carecircle.api.incidents.IncidentService incidents) {
+                      @org.springframework.context.annotation.Lazy IncidentService incidents) {
         this.incidents = incidents;
         this.medications = medications;
         this.checkins = checkins;
@@ -279,7 +280,8 @@ public class CallEngine {
         if (safety.level() == SafetyRules.Level.EMERGENCY) {
             // Act immediately, mid-call. Do not wait for the conversation or retries to finish.
             st.transcript.add(new DialogueState.Line("SENIOR", text));
-            String msg = switch (st.language) {
+            boolean selfHarm = !safety.selfHarm().isEmpty();
+            String msg = selfHarm ? crisisMessage(st.language) : switch (st.language) {
                 case "hi" -> "मैं अभी आपके परिवार और हमारी टीम को बता रही हूँ। अगर तुरंत मदद चाहिए तो 112 पर कॉल करें। हमारी टीम आपसे संपर्क करेगी।";
                 case "en" -> "I'm alerting your family and our care team right now. If you need help immediately, please call 112. Our team will contact you.";
                 default -> "Main abhi aapke parivaar aur hamari team ko bata rahi hoon. Agar turant madad chahiye to 112 par call kariye. Hamari team aapse sampark karegi.";
@@ -287,6 +289,7 @@ public class CallEngine {
             st.transcript.add(new DialogueState.Line("AI", msg));
             st.concerns.add("POSSIBLE_EMERGENCY: " + String.join(", ", safety.matched()));
             st.engaged = true;
+            if (selfHarm) st.step = DialogueState.SUPPORT;
             s.flagDistress(safety.matched().toArray(String[]::new));
             s.setState(json.writeValueAsString(st));
             sessions.saveAndFlush(s);
@@ -296,8 +299,16 @@ public class CallEngine {
                 systemAudit("EMERGENCY_FLAGGED", c, Map.of("phrases", safety.matched(), "source", "IN_CALL_RULES"));
             }
             // Same transaction: if the flag is saved, the incident and the family alerts are saved too.
-            incidents.open(c.getElderlyProfileId(), emergencyCategory(safety.matched()), "CRITICAL", "AI_CALL", c.getId(),
-                    "Said on the call: " + String.join(", ", safety.matched()), null);
+            // Self-harm words and physical danger are separate alerts: only the second one asks a helper to go.
+            if (selfHarm) {
+                incidents.open(c.getElderlyProfileId(), IncidentService.UNUSUAL_DISTRESS, "CRITICAL", "AI_CALL", c.getId(),
+                        "Said on the call: " + String.join(", ", safety.selfHarm()), null);
+            }
+            List<String> physical = safety.otherThanSelfHarm();
+            if (!physical.isEmpty()) {
+                incidents.open(c.getElderlyProfileId(), emergencyCategory(physical), "CRITICAL", "AI_CALL", c.getId(),
+                        "Said on the call: " + String.join(", ", physical), null);
+            }
             return new ConversationTurn(msg, false, true, safety.matched());
         }
         if (safety.level() == SafetyRules.Level.CONCERN) {
@@ -371,9 +382,18 @@ public class CallEngine {
         return String.join("; ", parts);
     }
 
+    /** Tele-MANAS (14416) is the Government of India's free, 24x7 mental health line. 112 is for immediate danger. */
+    private static String crisisMessage(String language) {
+        return switch (language) {
+            case "hi" -> "आपने मुझे बताया, यह बहुत अच्छा किया। आप अकेले नहीं हैं। मैं अभी आपके परिवार और हमारी टीम को बता रही हूँ। आप अभी टेली-मानस पर 14416 पर बात कर सकते हैं, यह दिन-रात खुला और मुफ़्त है। अगर आप अभी खतरे में हैं तो 112 पर कॉल करें। क्या अभी आपके साथ कोई है?";
+            case "en" -> "I'm so glad you told me. You are not alone. I'm letting your family and our care team know right now. You can talk to Tele-MANAS on 14416 at any time, day or night, for free. If you are in danger right now, please call 112. Is someone with you?";
+            default -> "Aapne mujhe bataya, yeh bahut accha kiya. Aap akele nahi hain. Main abhi aapke parivaar aur hamari team ko bata rahi hoon. Aap abhi Tele-MANAS par 14416 par baat kar sakte hain, yeh din-raat khula aur free hai. Agar aap abhi khatre mein hain to 112 par call kariye. Kya abhi aapke saath koi hai?";
+        };
+    }
+
     static String emergencyCategory(List<String> phrases) {
         String all = String.join(" ", phrases);
-        if (all.matches(".*(gir |gir$|fell|fallen|गिर).*") || all.contains("gir")) return "REPORTED_FALL";
+        if (all.matches(".*(gir |gir$|fell|fall|slipped|phisal|fisal|गिर|फिसल).*") || all.contains("gir")) return "REPORTED_FALL";
         if (all.matches(".*(bachao|help me|emergency|ambulance|बचाओ|एम्बुलेंस).*")) return "EXPLICIT_HELP_REQUEST";
         return "SEVERE_DISCOMFORT";
     }

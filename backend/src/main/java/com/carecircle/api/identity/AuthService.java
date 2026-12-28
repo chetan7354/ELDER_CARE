@@ -12,6 +12,7 @@ import com.carecircle.api.identity.AuthDtos.RegisterResponderRequest;
 import com.carecircle.api.dispatch.ResponderService;
 import com.carecircle.api.identity.AuthDtos.TokenResponse;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
@@ -127,8 +128,14 @@ public class AuthService {
     }
 
     /**
-     * Rotates the refresh token. Presenting a token that was already rotated means it was copied:
-     * the whole chain is revoked and the user must sign in again.
+     * Two requests from one browser can carry the same refresh token when the access token has just expired
+     * (a page that loads several things, or two tabs). Within this window that is normal, not theft.
+     */
+    static final Duration ROTATION_GRACE = Duration.ofSeconds(20);
+
+    /**
+     * Rotates the refresh token. Presenting a token that was rotated longer than {@link #ROTATION_GRACE} ago
+     * means it was copied: the whole chain is revoked and the user must sign in again.
      */
     @Transactional(noRollbackFor = ApiException.class)
     public TokenResponse refresh(String presented) {
@@ -137,6 +144,11 @@ public class AuthService {
         RefreshToken t = refreshTokens.findForUpdate(TokenHasher.hash(presented))
                 .orElseThrow(() -> ApiException.unauthorized("Invalid refresh token"));
         if (t.getRevokedAt() != null && t.getReplacedBy() != null) {
+            if (rotatedJustNow(t, now)) {
+                User u = users.findById(t.getUserId()).filter(User::isActive)
+                        .orElseThrow(() -> ApiException.unauthorized("Account is not active"));
+                return issue(u, t.getFamilyId());
+            }
             // A rotated token was presented again: someone holds a copy.
             refreshTokens.revokeFamily(t.getFamilyId(), now);
             audit.record(Entry.of(t.getUserId(), "REFRESH_TOKEN_REUSE_DETECTED", "user", t.getUserId(), null));
@@ -152,6 +164,12 @@ public class AuthService {
         t.revoke(now, replacement.getId());
         refreshTokens.save(t);
         return resp;
+    }
+
+    /** The lock on the replacement makes a logout at the same moment wait, so it also ends the token issued here. */
+    private boolean rotatedJustNow(RefreshToken t, Instant now) {
+        return t.getRevokedAt().plus(ROTATION_GRACE).isAfter(now)
+                && refreshTokens.findByIdForUpdate(t.getReplacedBy()).filter(r -> r.isUsable(now)).isPresent();
     }
 
     @Transactional

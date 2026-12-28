@@ -49,6 +49,7 @@ Last updated: 2026-12-24
 - **Phase 4a: incidents, family alerts, dashboard**
   - Incidents with a reference (INC-000123), category, priority, trigger source, assignee, family response, full timeline and resolution. At most one unresolved incident per senior per category (database-enforced): repeats and concurrent workers join it.
   - Possible emergency on a call → critical incident, straight to the care team, family alerted with "call 112 if it's a medical emergency".
+  - Words about suicide or self-harm on a call → the call answers with Tele-MANAS 14416 and 112, drops the usual questions, and opens a critical "unusual distress" incident for the family and care team. No helper is asked automatically; the family or care team can request a visit. The phrase list can't catch every sentence and still needs clinical and native-speaker review.
   - All retries failed → welfare incident, family alerted first; if nobody responds in 20 minutes (configurable) the care team takes over. A second failure while open escalates at once.
   - Help or a human requested on a call → incident.
   - Family responses: "I spoke to them, they're okay" (closes non-critical alerts; critical ones stay with the care team), "call again" (starts a follow-up call and postpones escalation), "send someone" and "it's an emergency" (both go to the care team at once). Family can also ask for a check without an alert.

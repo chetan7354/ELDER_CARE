@@ -62,18 +62,24 @@ export async function POST(req: Request, ctx: RouteContext<"/bff/auth/[action]">
 
   if (action === "session") {
     // Returns the current user, refreshing the access token if needed.
-    let { access } = await readTokens();
-    const { refresh } = await readTokens();
-    if (!access) access = (await refreshSession(refresh)) ?? undefined;
-    if (!access) return NextResponse.json({ user: null });
-    let res = await fetch(`${BACKEND_URL}/api/v1/me`, { headers: forwardHeaders(req, access), cache: "no-store" });
-    if (res.status === 401) {
-      const again = await refreshSession(refresh);
-      if (!again) return NextResponse.json({ user: null });
-      res = await fetch(`${BACKEND_URL}/api/v1/me`, { headers: forwardHeaders(req, again), cache: "no-store" });
+    const { access: current, refresh } = await readTokens();
+    try {
+      const access = current ?? (await refreshSession(req, refresh));
+      if (!access) return NextResponse.json({ user: null });
+      let res = await fetch(`${BACKEND_URL}/api/v1/me`, { headers: forwardHeaders(req, access), cache: "no-store" });
+      if (res.status === 401) {
+        const again = await refreshSession(req, refresh);
+        if (!again) return NextResponse.json({ user: null });
+        res = await fetch(`${BACKEND_URL}/api/v1/me`, { headers: forwardHeaders(req, again), cache: "no-store" });
+      }
+      if (!res.ok) return NextResponse.json({ user: null });
+      return NextResponse.json({ user: await res.json() });
+    } catch {
+      return NextResponse.json(
+        { code: "UPSTREAM_UNAVAILABLE", message: "The service is not reachable right now. Please try again." },
+        { status: 503 },
+      );
     }
-    if (!res.ok) return NextResponse.json({ user: null });
-    return NextResponse.json({ user: await res.json() });
   }
 
   return NextResponse.json({ code: "NOT_FOUND", message: "Not found" }, { status: 404 });

@@ -132,7 +132,8 @@ class AuthIntegrationTest extends IntegrationTestBase {
         String second = com.jayway.jsonpath.JsonPath.read(body, "$.refreshToken");
         assertThat(second).isNotEqualTo(first);
 
-        // Replaying the old token = theft signal.
+        // Replaying the old token once the grace window is over = theft signal.
+        clock.advance(java.time.Duration.ofSeconds(21));
         mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("refreshToken", first))))
                 .andExpect(status().isUnauthorized());
@@ -141,6 +142,42 @@ class AuthIntegrationTest extends IntegrationTestBase {
                         .content(json.writeValueAsString(Map.of("refreshToken", second))))
                 .andExpect(status().isUnauthorized());
         assertThat(auditCount("REFRESH_TOKEN_REUSE_DETECTED")).isEqualTo(1);
+    }
+
+    @Test
+    void requestsThatRenewTogetherAllSucceedAndKeepTheSession() throws Exception {
+        String first = registerFamily("Priya", "priya@example.com").refreshToken();
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(3);
+        java.util.List<org.springframework.mock.web.MockHttpServletResponse> all = new java.util.ArrayList<>();
+        try {
+            var start = new java.util.concurrent.CountDownLatch(1);
+            var waiting = new java.util.ArrayList<java.util.concurrent.Future<org.springframework.mock.web.MockHttpServletResponse>>();
+            for (int i = 0; i < 3; i++) waiting.add(pool.submit(() -> { start.await(); return refresh(first); }));
+            start.countDown();
+            for (var f : waiting) all.add(f.get());
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(all).allMatch(r -> r.getStatus() == 200);
+        // Whichever answer the browser kept, that session still works.
+        for (var r : all) {
+            assertThat(refresh(com.jayway.jsonpath.JsonPath.read(r.getContentAsString(), "$.refreshToken")).getStatus()).isEqualTo(200);
+        }
+        assertThat(auditCount("REFRESH_TOKEN_REUSE_DETECTED")).isZero();
+    }
+
+    @Test
+    void graceWindowDoesNotReviveASignedOutSession() throws Exception {
+        String first = registerFamily("Priya", "priya@example.com").refreshToken();
+        String second = com.jayway.jsonpath.JsonPath.read(refresh(first).getContentAsString(), "$.refreshToken");
+        mvc.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("refreshToken", second)))).andExpect(status().isNoContent());
+        assertThat(refresh(first).getStatus()).isEqualTo(401);
+    }
+
+    private org.springframework.mock.web.MockHttpServletResponse refresh(String token) throws Exception {
+        return mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("refreshToken", token)))).andReturn().getResponse();
     }
 
     @Test

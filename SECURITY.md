@@ -39,7 +39,7 @@ and are covered by tests.
 ### Authentication **(built)**
 - Passwords: bcrypt (cost 12), min length 10, checked against a small common-password list.
 - Access token: JWT (HS256, 15 min) signed with `JWT_SECRET` (≥ 32 bytes, required at boot, never defaulted in production profile).
-- Refresh token: opaque 256-bit random, stored as SHA-256 hash, 30-day expiry, rotated on every use; reusing an already-rotated token revokes the whole chain.
+- Refresh token: opaque 256-bit random, stored as SHA-256 hash, 30-day expiry, rotated on every use; reusing an already-rotated token revokes the whole chain. For 20 seconds after a rotation the old token is still accepted while the chain is live, because requests sent together carry the same token. The cost: a stolen token replayed inside those 20 seconds is not detected at that moment.
 - Lockout: 5 failed logins → 15 min lock. Login responses don't reveal whether the account exists.
 - Planned: phone OTP (needs DLT-registered SMS), TOTP MFA for staff (required before production).
 

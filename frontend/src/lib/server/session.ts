@@ -43,19 +43,24 @@ export async function readTokens() {
   return { access: jar.get(ACCESS)?.value, refresh: jar.get(REFRESH)?.value };
 }
 
-/** Rotates the refresh token. Returns the new access token, or null if the session is over. */
-export async function refreshSession(refresh: string | undefined): Promise<string | null> {
+/**
+ * Rotates the refresh token. Returns the new access token, or null if the session is over.
+ * Only a 401 ends the session. If the API is starting up, busy or unreachable this throws and the
+ * cookies stay, so a short outage does not sign anyone out.
+ */
+export async function refreshSession(req: Request, refresh: string | undefined): Promise<string | null> {
   if (!refresh) return null;
   const res = await fetch(`${BACKEND_URL}/api/v1/auth/refresh`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: forwardHeaders(req),
     body: JSON.stringify({ refreshToken: refresh }),
     cache: "no-store",
   });
-  if (!res.ok) {
+  if (res.status === 401) {
     await clearTokens();
     return null;
   }
+  if (!res.ok) throw new Error(`Session renewal failed with status ${res.status}`);
   const t = (await res.json()) as TokenResponse;
   await storeTokens(t);
   return t.accessToken;
