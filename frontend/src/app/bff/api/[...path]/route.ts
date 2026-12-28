@@ -18,17 +18,16 @@ async function proxy(req: Request, ctx: RouteContext<"/bff/api/[...path]">) {
   const body = req.method === "GET" || req.method === "DELETE" ? undefined : await req.text();
 
   const { access, refresh } = await readTokens();
-  let token = access ?? (await refreshSession(refresh)) ?? undefined;
-  if (!token) return NextResponse.json({ code: "UNAUTHORIZED", message: "Please sign in" }, { status: 401 });
-
   const send = (t: string) =>
     fetch(target, { method: req.method, headers: forwardHeaders(req, t), body, cache: "no-store" });
 
   let res: Response;
   try {
+    let token = access ?? (await refreshSession(req, refresh));
+    if (!token) return NextResponse.json({ code: "UNAUTHORIZED", message: "Please sign in" }, { status: 401 });
     res = await send(token);
     if (res.status === 401) {
-      const again = await refreshSession(refresh);
+      const again = await refreshSession(req, refresh);
       if (!again) return NextResponse.json({ code: "UNAUTHORIZED", message: "Please sign in" }, { status: 401 });
       token = again;
       res = await send(token);

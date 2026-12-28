@@ -214,6 +214,23 @@ class CallFlowIntegrationTest extends IntegrationTestBase {
         assertThat(auditCount("EMERGENCY_FLAGGED")).isEqualTo(1);
     }
 
+    @Test
+    void selfHarmWordsGetACrisisLineAndEndTheUsualQuestions() throws Exception {
+        String call = startCheckinAndGetCall();
+        event(call, "ANSWERED");
+        simPost("/calls/" + call + "/conversation", Map.of());
+        String reply = say(call, "Mar jana chahti hoon, jeene ka mann nahi hai");
+        assertThat((Boolean) JsonPath.read(reply, "$.emergency")).isTrue();
+        assertThat((String) JsonPath.read(reply, "$.aiText")).contains("14416").contains("112");
+        assertState("EMERGENCY_FLAGGED");
+
+        String next = say(call, "Nahi, main akeli hoon");
+        assertThat((String) JsonPath.read(next, "$.aiText")).contains("14416").doesNotContain("neend").doesNotContain("dawai");
+        assertThat((Boolean) JsonPath.read(next, "$.ended")).isTrue();
+        event(call, "COMPLETED");
+        assertState("EMERGENCY_FLAGGED");
+    }
+
     // Scenario 14
     @Test
     void medicineNotConfirmedIsAConcernNotAnAssumption() throws Exception {
@@ -268,6 +285,8 @@ class CallFlowIntegrationTest extends IntegrationTestBase {
         String body = mine(daughter);
         assertThat((String) JsonPath.read(body, "$.state")).isEqualTo("COMPLETED_WITH_CONCERN");
         assertThat((Object) JsonPath.read(body, "$.summary")).isNull();
+        assertThat((Object) JsonPath.read(body, "$.medicines")).isNull();
+        assertThat((String) JsonPath.read(mine(son), "$.medicines")).isNotNull(); // he has health access
         assertThat((Boolean) JsonPath.read(body, "$.summaryHidden")).isTrue();
     }
 

@@ -37,11 +37,13 @@ export function DispatchPanel({ d, staff, onChange }: { d: IncidentDetail; staff
   const [busy, setBusy] = useState(false);
   const rounds = new Map<number, OfferView[]>();
   d.dispatch.forEach((o) => rounds.set(o.wave, [...(rounds.get(o.wave) ?? []), o]));
-  if (d.dispatchStatus === "NOT_STARTED" && d.dispatch.length === 0) return null;
+  // After words about self-harm no helper is asked automatically: the care team decides, so they need the button.
+  const heldBack = d.dispatchStatus === "NOT_STARTED" && d.incident.category === "UNUSUAL_DISTRESS";
+  if (d.dispatchStatus === "NOT_STARTED" && d.dispatch.length === 0 && !heldBack) return null;
   return (
     <Card title="Local responder">
       <div className="flex flex-col gap-3" data-testid="dispatch-panel">
-        <p className="title text-xl" data-testid="dispatch-status">{DISPATCH_TEXT[d.dispatchStatus] ?? label(d.dispatchStatus)}</p>
+        <p className="title text-xl" data-testid="dispatch-status">{heldBack ? "No helper sent automatically. The care team decides if someone should visit" : DISPATCH_TEXT[d.dispatchStatus] ?? label(d.dispatchStatus)}</p>
         <p className="text-sm text-soft">
           We ask the nearest CareCircle-verified responder who is on duty first. If they don&apos;t answer in time or can&apos;t go,
           we ask the next nearest. Responders do welfare visits, not medical care. Distances are straight-line and approximate.
@@ -76,13 +78,13 @@ export function DispatchPanel({ d, staff, onChange }: { d: IncidentDetail; staff
           </div>
         ))}
         <ErrorBox error={error} />
-        {staff && d.incident.status !== "RESOLVED" && RESTARTABLE.has(d.dispatchStatus) && (
+        {staff && d.incident.status !== "RESOLVED" && (RESTARTABLE.has(d.dispatchStatus) || heldBack) && (
           <div>
             <Button variant="secondary" disabled={busy} onClick={async () => {
               setBusy(true); setError(null);
               try { await api.post(`/incidents/${d.incident.id}/dispatch/retry`, {}); onChange(await api.get<IncidentDetail>(`/incidents/${d.incident.id}`)); }
               catch (e) { setError(e); } finally { setBusy(false); }
-            }}>Search for a responder again</Button>
+            }}>{heldBack ? "Ask a responder to visit" : "Search for a responder again"}</Button>
             <p className="mt-1 text-sm text-soft">People already asked for this alert are skipped. Fix the address or consent first if that was the problem.</p>
           </div>
         )}

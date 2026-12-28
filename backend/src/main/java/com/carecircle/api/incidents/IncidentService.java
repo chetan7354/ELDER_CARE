@@ -43,6 +43,8 @@ public class IncidentService {
     public static final String JOB_ESCALATE = "INCIDENT_ESCALATE";
     /** Someone pressed the emergency button (see the sos module, which finds the helper). */
     public static final String SOS_BUTTON = "SOS_BUTTON";
+    /** Words about suicide or self-harm on a call. Never sends a helper by itself. */
+    public static final String UNUSUAL_DISTRESS = "UNUSUAL_DISTRESS";
     private static final Map<String, Integer> RANK = Map.of("LOW", 0, "MEDIUM", 1, "HIGH", 2, "CRITICAL", 3);
 
     private final JdbcClient jdbc;
@@ -144,9 +146,21 @@ public class IncidentService {
                 """).param("id", id).update();
         if (n == 1) {
             event(id, null, "ESCALATED_TO_CARE_TEAM", why);
+            if (isUnusualDistress(id)) {
+                // Someone who spoke of ending their life needs people they know and trained staff first.
+                // A family member or the care team can still ask for a visit.
+                event(id, null, "HELPER_NOT_SENT_AUTOMATICALLY",
+                        "No helper was asked to visit automatically. Care team to call them now and decide with the family");
+                return;
+            }
             // Stage 4: ask the nearest verified responder to go and check, in parallel with the care team.
             dispatch.start(id);
         }
+    }
+
+    private boolean isUnusualDistress(UUID id) {
+        return UNUSUAL_DISTRESS.equals(jdbc.sql("select category from incidents where id = :id").param("id", id)
+                .query(String.class).single());
     }
 
     /** Job body. Idempotent; a postponed deadline makes an older job a no-op. */

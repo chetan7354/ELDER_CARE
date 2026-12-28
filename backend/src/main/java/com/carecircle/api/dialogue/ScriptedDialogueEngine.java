@@ -35,7 +35,7 @@ public class ScriptedDialogueEngine implements DialogueEngine {
 
     @Override
     public Turn reply(DialogueState s, String text) {
-        String t = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+        String t = text == null ? "" : text.trim().toLowerCase(Locale.ROOT).replace('\u2019', '\'');
         s.transcript.add(new DialogueState.Line("SENIOR", text == null ? "" : text.trim()));
 
         if (t.isEmpty()) {
@@ -67,6 +67,13 @@ public class ScriptedDialogueEngine implements DialogueEngine {
         }
 
         switch (s.step) {
+            case DialogueState.SUPPORT -> {
+                // They spoke of ending their life a moment ago: no sleep or medicine questions after that.
+                s.step = "END";
+                return ai(s, say(s, "Mujhe batane ke liye shukriya, %s. Aap akele nahi hain. Hamari team aapse baat karegi. Tab tak kisi apne ke paas rahiye, ya 14416 par kabhi bhi baat kar sakte hain. Turant khatra ho to 112 par call kariye.",
+                        "मुझे बताने के लिए शुक्रिया, %s। आप अकेले नहीं हैं। हमारी टीम आपसे बात करेगी। तब तक किसी अपने के पास रहिए, या 14416 पर कभी भी बात कर सकते हैं। तुरंत खतरा हो तो 112 पर कॉल करिए।",
+                        "Thank you for telling me, %s. You are not alone. Our team will talk to you. Until then, please stay with someone you trust, or call 14416 at any time. If you are in danger right now, call 112."), true);
+            }
             case "FEELING" -> {
                 s.wellbeing = negative(t) ? "POOR" : positive(t) ? "GOOD" : "UNKNOWN";
                 if ("UNKNOWN".equals(s.wellbeing)) s.unanswered.add("FEELING");

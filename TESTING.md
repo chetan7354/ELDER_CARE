@@ -37,7 +37,7 @@ Each test truncates all tables first, so tests are independent and order-free.
 | --- | --- |
 | Registration | success + audit; duplicate email (case-insensitive); weak password; unknown JSON field (`role`) rejected; self-registration can't become staff |
 | Login | generic error for wrong password and unknown account; lockout after 5 failures (correct password refused while locked); per-identifier rate limit |
-| Sessions | refresh rotation; replay of rotated token revokes the whole chain; logout revokes; forged/missing token 401; suspended user cut off immediately despite a valid access token |
+| Sessions | refresh rotation; requests that renew together all succeed; replay of a rotated token after 20 seconds revokes the whole chain; the grace window does not revive a signed-out session; logout revokes; forged/missing token 401; suspended user cut off immediately despite a valid access token |
 | Tenant isolation (IDOR) | unrelated family user gets 404 on view, update, family list, health, consents, invitations; list excludes; unknown id looks identical |
 | Seniors | PENDING_CONSENT on creation, creator is primary; duplicate senior phone; field-level validation errors; optimistic locking (`STALE_UPDATE`) |
 | Family | invitation grants exactly the chosen permissions; limited member can't edit profile/health/invite and can't see access notes; token single-use; link holder with different email is refused (and audited); revoked invitation refused; primary can't be removed; member can leave |

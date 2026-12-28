@@ -76,7 +76,7 @@ public class CheckinQueries {
                 c.getStateChangedAt(), c.getAttemptsMade(), note, c.isNeedsAttention(), c.getAttentionResolvedAt(), av,
                 health && hasSummary ? s.getSummaryText() : null,
                 health && hasSummary ? s.getWellbeing() : null,
-                hasSummary ? s.getMedicinesConfirmed() : null,
+                health && hasSummary ? s.getMedicinesConfirmed() : null,
                 hasSummary && s.isHelpRequested(),
                 health && hasSummary ? Arrays.asList(s.getConcerns()) : List.of(),
                 distress,
