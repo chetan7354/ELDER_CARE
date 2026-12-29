@@ -180,6 +180,7 @@ public class AccountDeletionService {
         run("delete from password_reset_tokens where user_id = :id", id);
         run("delete from notifications where recipient_user_id = :id", id);
         run("delete from wellness_consents where user_id = :id", id); // mood entries go with it
+        run("delete from breakfree_consents where user_id = :id", id); // habits, tasks, focus and screen time go with it
         run("update family_invitations set revoked_at = now(), updated_at = now() where invited_by = :id and accepted_at is null and revoked_at is null", id);
         run("update family_invitations set email = 'deleted@deleted.invalid', phone_e164 = null, updated_at = now() where accepted_by = :id", id);
         run("update incidents set assigned_to = null, updated_at = now(), version = version + 1 where assigned_to = :id and status <> 'RESOLVED'", id);

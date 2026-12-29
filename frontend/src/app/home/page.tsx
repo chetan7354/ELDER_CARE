@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SAFETY_LABEL, SAFETY_TONE, SeniorToday } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { AlertsForYou, useFamilyToday } from "@/components/family-today";
+import { SmallGoals } from "@/components/breakfree";
 import { MoodCard } from "@/components/mood";
 import { RequireAuth } from "@/components/require-auth";
 import { ActiveSosBanner } from "@/components/sos";
@@ -37,6 +38,7 @@ function Home() {
       <ActiveSosBanner />
       <AlertsForYou inbox={inbox} />
       <MoodCard />
+      <SmallGoals />
       <section aria-labelledby="family-title">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 id="family-title" className="title text-2xl sm:text-3xl">Your family</h2>
