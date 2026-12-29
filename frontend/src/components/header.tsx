@@ -54,7 +54,7 @@ export function AppHeader() {
             <span className="hidden max-w-44 truncate pl-3 font-medium lg:inline">{user.fullName}</span>
             <button
               onClick={async () => { await signOut(); router.push("/login"); }}
-              className={`min-h-11 whitespace-nowrap rounded-full px-2 sm:px-3 font-semibold transition-colors hover:bg-sunk ${user.role === "FAMILY" ? "max-md:hidden" : ""}`}>
+              className={`min-h-11 whitespace-nowrap rounded-full px-2 sm:px-3 font-semibold transition-colors hover:bg-sunk ${user.role === "FAMILY" ? "max-lg:hidden" : ""}`}>
               Sign out
             </button>
           </div>

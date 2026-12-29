@@ -302,3 +302,18 @@ export type WellnessView = { consented: boolean; consentedAt: string | null; moo
 export type MoodSaved = { entry: MoodEntry; support: "CRISIS" | "EMERGENCY" | null };
 /** The privacy note a person agrees to in components/mood.tsx. Change both together, and the API's copy. */
 export const WELLNESS_NOTICE_VERSION = "2026-12";
+
+export type ScreenMinutes = { socialMinutes: number; reelsMinutes: number | null };
+export type Habit = { id: string; name: string; doneDays: string[] };
+export type SmallTask = { id: string; title: string; done: boolean };
+export type Week = {
+  from: string; to: string; habitTicks: number; tasksDone: number; focusMinutes: number;
+  screenDays: number; averageSocialMinutes: number | null; averageReelsMinutes: number | null;
+};
+/** Days are India calendar days. "days" is the last seven, oldest first; "weeks" the last four, newest first. */
+export type BreakFreeView = {
+  consented: boolean; consentedAt: string | null; today: string; days: string[]; habits: Habit[]; tasks: SmallTask[];
+  focusMinutesToday: number; screenGoal: ScreenMinutes | null; screen: (ScreenMinutes & { day: string })[]; weeks: Week[];
+};
+/** The privacy note a person agrees to in components/breakfree.tsx. Change both together, and the API's copy. */
+export const BREAKFREE_NOTICE_VERSION = "2026-12";

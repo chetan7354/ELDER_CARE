@@ -23,6 +23,7 @@ Each test truncates all tables first, so tests are independent and order-free.
 | 2026-12-24 | backend `mvn test` (local, Postgres 16.x) | **98 passed, 0 failed** (adds Geo 6: haversine, geohash, cover completeness on random points, heap = full sort; Dispatch 12: nearest-first filters, timeout → next, decline → next, accept/arrive/safe closes, two accepts at once → one wins, wrong address, nobody at the door → critical, nobody nearby, rounds exhausted, no consent / no location, family confirms → offers cancelled, access rules; Auth concurrent sign-ins) |
 | 2026-12-24 | browser e2e (Chrome) | **8 passed** (adds the responder flow) |
 | 2026-12-28 | backend `mvn test` and browser e2e | **177 passed, 0 failed** (adds Wellness 7); **14 browser tests passed** (adds Home, mood and crisis help 3) |
+| 2026-12-29 | backend `mvn test` and browser e2e | **185 passed, 0 failed** (adds BreakFree 8); **15 browser tests passed** (adds BreakFree 1) |
 | 2026-12-25 | backend `mvn test` | **107 passed, 0 failed** (adds PasswordReset 8: reset by emailed link ends old sessions, unknown email gets the same answer and no email, single use, 30-min expiry, newer link retires older, weak password keeps link usable, reset clears lockout, no provider → nothing sent, per-email rate limit) |
 | 2026-12-25 | browser e2e (Chrome) | **9 passed** (adds forgot password: link on sign in, honest "email not set up" note, link required, invalid link refused) |
 | 2026-12-25 | backend `mvn test`, browser e2e | **125 backend tests, 10 browser tests** (adds Sos 14 and the emergency-booking browser flow) |
@@ -38,6 +39,7 @@ Each test truncates all tables first, so tests are independent and order-free.
 | --- | --- |
 | Registration | success + audit; duplicate email (case-insensitive); weak password; unknown JSON field (`role`) rejected; self-registration can't become staff |
 | Mood check-in | consent and 18+ required; order and day window; hidden from others and staff; worrying note returns help and alerts nobody; withdrawal and account deletion erase; bad input |
+| BreakFree | consent and 18+ required; ticks and screen time for the last 7 days only; unfinished tasks wait a week; a focus session counts once; weeks and averages; hidden from others and staff; withdrawal and account deletion erase; limits and bad input |
 | Login | generic error for wrong password and unknown account; lockout after 5 failures (correct password refused while locked); per-identifier rate limit |
 | Sessions | refresh rotation; requests that renew together all succeed; replay of a rotated token after 20 seconds revokes the whole chain; the grace window does not revive a signed-out session; logout revokes; forged/missing token 401; suspended user cut off immediately despite a valid access token |
 | Tenant isolation (IDOR) | unrelated family user gets 404 on view, update, family list, health, consents, invitations; list excludes; unknown id looks identical |

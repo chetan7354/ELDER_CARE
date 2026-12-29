@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 import { api, Mood, MoodEntry, MoodSaved, WELLNESS_NOTICE_VERSION, WellnessView } from "@/lib/api";
+import { AgreeForm } from "./agree-form";
 import { CrisisCard } from "./crisis";
-import { Button, Checkbox, ErrorBox, LinkButton, Loading, TextArea } from "./ui";
+import { Button, ErrorBox, LinkButton, Loading, TextArea } from "./ui";
 
 const eyes = <><circle cx="16" cy="20" r="2" fill="currentColor" stroke="none" /><circle cx="32" cy="20" r="2" fill="currentColor" stroke="none" /></>;
 /** The words after saving never judge, diagnose or promise. */
@@ -29,31 +30,12 @@ function Face({ mood, className = "size-11" }: { mood: Mood; className?: string 
 const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-/** Asked once, before anything is kept. */
-function PrivacyNote({ onAgreed }: { onAgreed: () => Promise<void> }) {
-  const [adult, setAdult] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  async function agree(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setError(null);
-    try { await api.post("/me/wellness/consent", { noticeVersion: WELLNESS_NOTICE_VERSION, adult }); await onAgreed(); }
-    catch (err) { setError(err); } finally { setBusy(false); }
-  }
-  return (
-    <form onSubmit={agree} className="flex flex-col gap-4" data-testid="wellness-consent">
-      <p className="text-lg text-body">A small daily check-in with yourself. Before you start:</p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-body marker:text-peacock">
-        <li>We keep the mood you pick, any note you add, and the time, so you can look back.</li>
-        <li>No page shows it to your family, helpers, the care team or the owner.</li>
-        <li>It isn&apos;t medical advice, and nobody is watching it for emergencies.</li>
-        <li>You can stop and erase it all at any time from Profile.</li>
-      </ul>
-      <Checkbox label="I am 18 or older, and I agree to this" checked={adult} onChange={setAdult} />
-      <ErrorBox error={error} />
-      <div><Button type="submit" disabled={!adult || busy}>{busy ? "Starting…" : "Start"}</Button></div>
-    </form>
-  );
-}
+const PRIVACY_POINTS = [
+  "We keep the mood you pick, any note you add, and the time, so you can look back.",
+  "No page shows it to your family, helpers, the care team or the owner.",
+  "It isn't medical advice, and nobody is watching it for emergencies.",
+  "You can stop and erase it all at any time from Profile.",
+];
 
 function LastSevenDays({ moods, onDelete }: { moods: MoodEntry[]; onDelete: (id: string) => void }) {
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
@@ -120,7 +102,10 @@ export function MoodCard() {
         <ErrorBox error={error} />
         {!view && !error && <Loading />}
         {!view && !!error && <div><Button variant="secondary" onClick={() => { setError(null); void load(); }}>Try again</Button></div>}
-        {view && !view.consented && <PrivacyNote onAgreed={load} />}
+        {view && !view.consented && (
+          <AgreeForm path="/me/wellness" noticeVersion={WELLNESS_NOTICE_VERSION} testId="wellness-consent" onAgreed={load}
+            intro="A small daily check-in with yourself. Before you start:" points={PRIVACY_POINTS} />
+        )}
         {asking && (
           <form onSubmit={save} className="flex flex-col gap-5">
             <fieldset className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">

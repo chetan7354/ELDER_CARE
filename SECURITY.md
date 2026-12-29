@@ -46,6 +46,7 @@ and are covered by tests.
 ### Authorization **(built)**
 - Platform roles via Spring Security; senior-scoped access via `AccessPolicy` service.
 - Mood check-ins (`/api/v1/me/wellness`) are owner-only: every query is limited to the signed-in family account, and there is no staff, owner or family endpoint for them. They need recorded consent, and withdrawing it or deleting the account erases them.
+- BreakFree (`/api/v1/me/breakfree`) follows the same rule: owner-only queries, its own recorded consent, no staff or family endpoint, and erased on withdrawal or account deletion.
 - Staff health access requires `HEALTH_DATA` permission; every such read is audited.
 
 ### Data protection
